@@ -269,15 +269,20 @@ export class ErpDataService {
 
   eliminarNave(idNave: number): Observable<{ exito: boolean; mensaje: string }> {
     return this.produccionApi.eliminarNave(idNave).pipe(
-      map(() => {
+      map((res) => {
         this.naves.update((lista) => lista.filter((n) => n.id_nave !== idNave));
-        return { exito: true, mensaje: 'Nave eliminada exitosamente.' };
+        return { exito: true, mensaje: res?.mensaje || 'Nave eliminada exitosamente.' };
       }),
-      catchError(() => {
-        this.naves.update((lista) => lista.filter((n) => n.id_nave !== idNave));
+      catchError((err) => {
+        const msg = err?.error?.message;
+        const mensaje = Array.isArray(msg)
+          ? msg.join(', ')
+          : typeof msg === 'string' && msg.trim()
+            ? msg
+            : 'No fue posible eliminar la nave en el servidor.';
         return of({
-          exito: true,
-          mensaje: 'Nave removida de la vista del sistema (Endpoint DELETE pendiente en backend).'
+          exito: false,
+          mensaje
         });
       })
     );

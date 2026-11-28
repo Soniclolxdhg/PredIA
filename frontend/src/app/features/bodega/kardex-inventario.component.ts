@@ -143,6 +143,7 @@ export class KardexInventarioComponent implements OnInit {
 
   ngOnInit(): void {
     this.sincronizar();
+    this.catalogosService.cargarTodos().subscribe();
   }
 
   sincronizar(): void {

@@ -54,6 +54,20 @@ export class CostosApiService {
     );
   }
 
+  actualizarTrabajador(id: number, dto: Partial<CrearTrabajadorDto>): Observable<TrabajadorDto> {
+    const endpoint = COSTOS_ENDPOINTS.TRABAJADOR_POR_ID(id);
+    const url = `${this.baseUrl}${endpoint}`;
+    console.log(`[CostosApiService] PATCH ${endpoint} payload:`, dto);
+
+    return this.http.patch<TrabajadorDto>(url, dto).pipe(
+      tap((res) => console.log(`✅ Trabajador #${id} actualizado en backend:`, res)),
+      catchError((err) => {
+        console.error(`❌ [PATCH ${endpoint}] Error:`, err);
+        return throwError(() => err);
+      })
+    );
+  }
+
   // ==========================================
   // 2. ASISTENCIA & MANO DE OBRA (HU06)
   // ==========================================
@@ -75,6 +89,27 @@ export class CostosApiService {
       tap((res) => console.log('✅ Asistencia registrada en backend:', res)),
       catchError((err) => {
         console.error(`❌ [POST ${COSTOS_ENDPOINTS.ASISTENCIAS}] Error:`, err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  actualizarAsistencia(id: number, dto: Partial<CrearAsistenciaDto>): Observable<any> {
+    const endpoint = COSTOS_ENDPOINTS.ASISTENCIA_POR_ID(id);
+    const url = `${this.baseUrl}${endpoint}`;
+    const payload: any = {};
+    if (dto.idTrabajador !== undefined) payload.idTrabajador = Number(dto.idTrabajador);
+    if (dto.idCiclo !== undefined) payload.idCiclo = Number(dto.idCiclo);
+    if (dto.fechaJornada !== undefined) payload.fechaJornada = dto.fechaJornada;
+    if (dto.horasTrabajadas !== undefined) payload.horasTrabajadas = Number(dto.horasTrabajadas);
+    if (dto.valorHoraAplicado !== undefined) payload.valorHoraAplicado = Number(dto.valorHoraAplicado);
+
+    console.log(`[CostosApiService] PATCH ${endpoint} payload:`, payload);
+
+    return this.http.patch(url, payload).pipe(
+      tap((res) => console.log(`✅ Asistencia #${id} actualizada en backend:`, res)),
+      catchError((err) => {
+        console.error(`❌ [PATCH ${endpoint}] Error:`, err);
         return throwError(() => err);
       })
     );

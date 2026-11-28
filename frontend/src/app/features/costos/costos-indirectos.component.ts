@@ -10,14 +10,14 @@ import { CostosApiService } from '../../core/services/costos-api.service';
   imports: [CommonModule, ReactiveFormsModule],
   template: `
     <div class="space-y-6">
-      <!-- Encabezado con Botón -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <!-- Encabezado Sólido Azul (Módulo Costos & Finanzas) -->
+      <div class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-950 text-white p-5 sm:p-6 rounded-2xl shadow-sm border border-blue-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-2">
             <span class="text-2xl" aria-hidden="true">💡</span>
-            <h2 class="text-xl font-bold text-slate-800">Imputación de Costos Indirectos</h2>
+            <h2 class="text-xl sm:text-2xl font-black tracking-tight">Imputación de Costos Indirectos</h2>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          <p class="text-xs sm:text-sm text-blue-100 mt-1">
             Gastos generales de energía/bombeo, petróleo, agua y mantención con criterio de prorrateo técnico.
           </p>
         </div>
@@ -25,7 +25,7 @@ import { CostosApiService } from '../../core/services/costos-api.service';
         <button
           type="button"
           (click)="abrirModal()"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-xl shadow-xs transition-colors touch-target">
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white text-blue-900 hover:bg-blue-50 font-bold text-sm rounded-xl shadow-xs transition-colors touch-target">
           <span>➕</span>
           <span>Registrar Gasto Indirecto</span>
         </button>

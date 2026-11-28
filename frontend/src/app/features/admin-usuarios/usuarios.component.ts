@@ -94,7 +94,6 @@ export class UsuariosComponent implements OnInit {
     const todos = this.authService.usuarios();
     const q = this.busqueda().trim().toLowerCase();
     const rol = this.filtroRol();
-    const estado = this.filtroEstado();
     const verInactivos = this.mostrarInactivos();
 
     return todos.filter((u) => {
@@ -106,14 +105,8 @@ export class UsuariosComponent implements OnInit {
 
       const coincideRol = rol === 'TODOS' || u.rol === rol;
 
-      let coincideEstado = true;
-      if (estado === 'ACTIVO') {
-        coincideEstado = u.activo;
-      } else if (estado === 'INACTIVO') {
-        coincideEstado = !u.activo;
-      } else {
-        coincideEstado = verInactivos ? true : u.activo;
-      }
+      // Al marcar "Ver desactivados" muestra únicamente usuarios desactivados; si no, solo activos
+      const coincideEstado = verInactivos ? !u.activo : u.activo;
 
       return coincideTexto && coincideRol && coincideEstado;
     });
@@ -155,8 +148,12 @@ export class UsuariosComponent implements OnInit {
     return this.authService.usuarios().filter((u) => u.activo).length;
   }
 
+  totalInactivos(): number {
+    return this.authService.usuarios().filter((u) => !u.activo).length;
+  }
+
   totalPorRol(rol: RolUsuario): number {
-    return this.authService.usuarios().filter((u) => u.rol === rol).length;
+    return this.authService.usuarios().filter((u) => u.activo && u.rol === rol).length;
   }
 
   getIniciales(nombre: string): string {

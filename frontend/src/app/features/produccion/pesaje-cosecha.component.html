@@ -1,17 +1,17 @@
 <div class="space-y-6 max-w-4xl mx-auto">
-  <!-- Encabezado con métrica acumulada de la temporada -->
-  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <!-- Encabezado Sólido Esmeralda con métrica acumulada -->
+  <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-green-950 text-white p-5 sm:p-6 rounded-2xl shadow-sm border border-emerald-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
       <div class="flex items-center gap-2">
         <span class="text-2xl">🧺</span>
-        <h2 class="text-xl font-bold text-slate-800">Pesaje de Cosecha al Pie de Nave</h2>
+        <h2 class="text-xl sm:text-2xl font-black tracking-tight">Pesaje de Cosecha al Pie de Nave</h2>
       </div>
-      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+      <p class="text-xs sm:text-sm text-emerald-100 mt-1">
         Registro inmediato de Kilos Netos cosechados y clasificación por grado de calidad.
       </p>
     </div>
-    <div class="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-2 rounded-xl font-semibold self-start sm:self-auto">
-      Total Temporada: <strong class="text-sm font-mono font-bold">{{ totalKgTemporada | number }} Kg</strong>
+    <div class="text-xs bg-white/15 text-emerald-50 border border-white/25 px-3.5 py-2 rounded-xl font-semibold self-start sm:self-auto backdrop-blur-xs">
+      Total Temporada: <strong class="text-sm font-mono font-black text-white">{{ totalKgTemporada | number }} Kg</strong>
     </div>
   </div>
 

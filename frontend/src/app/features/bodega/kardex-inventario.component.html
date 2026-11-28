@@ -1,12 +1,12 @@
 <div class="space-y-6">
-  <!-- Encabezado con Botón de Movimiento y Nuevo Insumo -->
-  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <!-- Encabezado Sólido Ámbar (Módulo Bodega & Insumos) -->
+  <div class="bg-gradient-to-r from-amber-800 via-amber-700 to-orange-900 text-white p-5 sm:p-6 rounded-2xl shadow-sm border border-amber-600/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
         <span class="text-2xl">📦</span>
-        <h2 class="text-xl font-bold text-slate-800">Control de inventario en bodega</h2>
+        <h2 class="text-xl sm:text-2xl font-black tracking-tight">Control de Inventario en Bodega</h2>
       </div>
-      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+      <p class="text-xs sm:text-sm text-amber-100 mt-1">
         Gestión de insumos con control de saldo físico, PMP y ajuste de merma biológica en semillas y fertilizantes.
       </p>
     </div>
@@ -14,17 +14,8 @@
     <div class="flex flex-wrap items-center gap-2.5">
       <button
         type="button"
-        (click)="sincronizar()"
-        [disabled]="cargando()"
-        class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl border border-slate-300 transition-colors">
-        <span [class.animate-spin]="cargando()">🔄</span>
-        <span>Sincronizar</span>
-      </button>
-
-      <button
-        type="button"
         (click)="abrirModalInsumo()"
-        class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm rounded-xl shadow-xs transition-colors">
+        class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white/15 hover:bg-white/25 text-white font-bold text-sm rounded-xl border border-white/25 transition-colors">
         <span>🌱</span>
         <span>+ Nuevo Insumo</span>
       </button>
@@ -32,7 +23,7 @@
       <button
         type="button"
         (click)="abrirModalMovimiento()"
-        class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-xl shadow-xs transition-colors">
+        class="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-amber-900 hover:bg-amber-50 font-bold text-sm rounded-xl shadow-xs transition-colors">
         <span>📦</span>
         <span>Registrar Movimiento</span>
       </button>
@@ -151,7 +142,7 @@
               {{ formatDecimal(ins.stock_actual) }}
             </td>
             <td class="p-3 font-mono text-slate-500">{{ formatDecimal(ins.stock_minimo_alerta) }}</td>
-            <td class="p-3 font-mono text-slate-700">\${{ formatDecimal(ins.costo_unitario_promedio) }}</td>
+            <td class="p-3 font-mono text-slate-700">${{ formatDecimal(ins.costo_unitario_promedio) }}</td>
             <td class="p-3">
               <div class="flex flex-col gap-1">
                 <span
@@ -312,8 +303,8 @@
               {{ m.porcentaje_merma }}%
             </td>
             <td class="p-3 font-mono font-bold text-emerald-800">{{ formatDecimal(m.cantidad_neta) }}</td>
-            <td class="p-3 font-mono text-slate-600">\${{ formatDecimal(m.costo_unitario_compra) }}</td>
-            <td class="p-3 font-mono font-bold text-slate-900">\${{ formatDecimal(m.monto_total_movimiento) }}</td>
+            <td class="p-3 font-mono text-slate-600">${{ formatDecimal(m.costo_unitario_compra) }}</td>
+            <td class="p-3 font-mono font-bold text-slate-900">${{ formatDecimal(m.monto_total_movimiento) }}</td>
             <td class="p-3 text-slate-600 text-xs font-mono font-bold">{{ m.documento_referencia || '-' }}</td>
           </tr>
         </tbody>

@@ -1,33 +1,22 @@
 <div class="space-y-6 max-w-7xl mx-auto">
-  <!-- Barra superior con título y acciones principales -->
-  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <!-- Barra superior sólida morada (Módulo Administración) -->
+  <div class="bg-gradient-to-r from-purple-900 via-purple-800 to-indigo-950 text-white p-5 sm:p-6 rounded-2xl shadow-sm border border-purple-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
         <span class="text-2xl" aria-hidden="true">👥</span>
-        <h1 class="text-xl font-bold text-slate-800">Gestión de Usuarios & Control de Accesos</h1>
+        <h1 class="text-xl sm:text-2xl font-black tracking-tight">Gestión de Usuarios & Control de Accesos</h1>
       </div>
-      <p class="text-xs sm:text-sm text-slate-500 mt-1">
-        Administración de colaboradores, asignación de perfiles RBAC y seguridad en Supabase PostgreSQL.
+      <p class="text-xs sm:text-sm text-purple-100 mt-1">
+        Administración de colaboradores y asignación de perfiles RBAC.
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <!-- Botón de Sincronización con la Base de Datos -->
-      <button
-        type="button"
-        (click)="sincronizarUsuarios()"
-        [disabled]="authService.cargandoUsuarios()"
-        title="Consultar usuarios reales en el backend"
-        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold text-xs rounded-xl border border-slate-300 transition-colors touch-target">
-        <span [class.animate-spin]="authService.cargandoUsuarios()">🔄</span>
-        <span>Sincronizar</span>
-      </button>
-
       <!-- Botón para Abrir Modal de Creación -->
       <button
         type="button"
         (click)="abrirModalCrear()"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-xl shadow-xs transition-colors touch-target">
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white text-purple-900 hover:bg-purple-50 font-bold text-sm rounded-xl shadow-xs transition-colors touch-target">
         <span>➕</span>
         <span>Nuevo Usuario</span>
       </button>
@@ -65,23 +54,23 @@
       aria-label="Cerrar alerta">✕</button>
   </div>
 
-  <!-- Tarjetas de resumen con métricas de usuarios registrados -->
+  <!-- Tarjetas de resumen pastel (cuentan exclusivamente usuarios activos) -->
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Usuarios</div>
-      <div class="text-2xl font-black text-slate-800 mt-1">{{ authService.usuarios().length }}</div>
+    <div class="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200 shadow-xs">
+      <div class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Usuarios Activos</div>
+      <div class="text-2xl font-black text-emerald-900 mt-1">{{ totalActivos() }}</div>
     </div>
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Activos</div>
-      <div class="text-2xl font-black text-emerald-600 mt-1">{{ totalActivos() }}</div>
+    <div class="bg-purple-50/80 p-4 rounded-2xl border border-purple-200 shadow-xs">
+      <div class="text-xs font-bold text-purple-700 uppercase tracking-wider">Administradores</div>
+      <div class="text-2xl font-black text-purple-900 mt-1">{{ totalPorRol('ADMINISTRADOR') }}</div>
     </div>
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Agrónomos / Campo</div>
-      <div class="text-2xl font-black text-blue-600 mt-1">{{ totalPorRol('AGRONOMO') }}</div>
+    <div class="bg-blue-50/80 p-4 rounded-2xl border border-blue-200 shadow-xs">
+      <div class="text-xs font-bold text-blue-700 uppercase tracking-wider">Agrónomos / Campo</div>
+      <div class="text-2xl font-black text-blue-900 mt-1">{{ totalPorRol('AGRONOMO') }}</div>
     </div>
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-      <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Bodega & Costos</div>
-      <div class="text-2xl font-black text-amber-600 mt-1">{{ totalPorRol('BODEGUERO') + totalPorRol('GERENTE') }}</div>
+    <div class="bg-amber-50/80 p-4 rounded-2xl border border-amber-200 shadow-xs">
+      <div class="text-xs font-bold text-amber-700 uppercase tracking-wider">Bodega & Costos</div>
+      <div class="text-2xl font-black text-amber-900 mt-1">{{ totalPorRol('BODEGUERO') + totalPorRol('GERENTE') }}</div>
     </div>
   </div>
 
@@ -96,7 +85,7 @@
         (input)="busqueda.set($any($event.target).value)"
         placeholder="Buscar por nombre, RUN o correo electrónico..."
         aria-label="Buscar usuario"
-        class="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none" />
+        class="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-slate-300 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 focus:outline-none" />
     </div>
 
     <!-- Filtro por Rol -->
@@ -106,7 +95,7 @@
         [value]="filtroRol()"
         (change)="filtroRol.set($any($event.target).value)"
         aria-label="Filtrar por rol"
-        class="py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white font-medium focus:border-emerald-600 focus:outline-none">
+        class="py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white font-medium focus:border-purple-600 focus:outline-none">
         <option value="TODOS">Todos los roles</option>
         <option value="ADMINISTRADOR">Administrador</option>
         <option value="AGRONOMO">Agrónomo</option>
@@ -117,29 +106,17 @@
       </select>
     </div>
 
-    <!-- Filtro por Estado -->
-    <div class="flex items-center gap-2">
-      <label class="text-xs font-semibold text-slate-600 whitespace-nowrap">Estado:</label>
-      <select
-        [value]="filtroEstado()"
-        (change)="filtroEstado.set($any($event.target).value)"
-        aria-label="Filtrar por estado"
-        class="py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white font-medium focus:border-emerald-600 focus:outline-none">
-        <option value="TODOS">Todos</option>
-        <option value="ACTIVO">Activos</option>
-        <option value="INACTIVO">Inactivos</option>
-      </select>
-    </div>
-
-    <!-- Casilla para ver usuarios desactivados -->
-    <div class="flex items-center gap-2 px-2 py-1 bg-slate-50 rounded-xl border border-slate-200">
-      <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+    <!-- Botón / Casilla para ver únicamente usuarios desactivados -->
+    <div
+      [class]="mostrarInactivos() ? 'bg-rose-50 border-rose-300 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-700'"
+      class="flex items-center gap-2 px-3 py-2 rounded-xl border transition-colors">
+      <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
         <input
           type="checkbox"
           [checked]="mostrarInactivos()"
           (change)="mostrarInactivos.set($any($event.target).checked)"
-          class="rounded-sm border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer" />
-        <span>Ver desactivados</span>
+          class="rounded-sm border-slate-300 text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer" />
+        <span>Ver desactivados ({{ totalInactivos() }})</span>
       </label>
     </div>
   </div>
@@ -148,13 +125,13 @@
   <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
     <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
       <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
-        <span>Nómina de Usuarios</span>
+        <span>{{ mostrarInactivos() ? 'Nómina de Usuarios Desactivados' : 'Nómina de Usuarios Activos' }}</span>
         <span *ngIf="authService.cargandoUsuarios()" class="text-xs text-slate-500 animate-pulse font-normal">
           (Consultando backend...)
         </span>
       </div>
       <div class="text-xs text-slate-500">
-        Mostrando {{ usuariosFiltrados().length }} de {{ authService.usuarios().length }} colaboradores.
+        Mostrando {{ usuariosFiltrados().length }} {{ mostrarInactivos() ? 'desactivado(s)' : 'activo(s)' }}.
       </div>
     </div>
 
@@ -316,11 +293,11 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Campo: RUN Chileno con validador Módulo 11 -->
+          <!-- Campo: RUN con validador Módulo 11 -->
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
-                RUN Chileno *
+                RUN *
               </label>
               <span class="text-[10px] text-slate-400 font-mono">Con DV</span>
             </div>
@@ -330,10 +307,10 @@
               (blur)="onRutBlur()"
               placeholder="12.345.678-9 o 213405020"
               [class.border-rose-400]="crearUsuarioForm.get('rut')?.touched && crearUsuarioForm.get('rut')?.invalid"
-              class="w-full p-2.5 text-sm font-mono rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none" />
+              class="w-full p-2.5 text-sm font-mono rounded-xl border border-slate-300 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 focus:outline-none" />
             <div *ngIf="crearUsuarioForm.get('rut')?.touched && crearUsuarioForm.get('rut')?.invalid" class="text-[11px] text-rose-600 mt-1">
               <span *ngIf="crearUsuarioForm.get('rut')?.errors?.['required']">El RUN es obligatorio.</span>
-              <span *ngIf="crearUsuarioForm.get('rut')?.errors?.['rutInvalido']">RUN chileno inválido (dígito verificador incorrecto o formato no válido).</span>
+              <span *ngIf="crearUsuarioForm.get('rut')?.errors?.['rutInvalido']">RUN inválido (dígito verificador incorrecto o formato no válido).</span>
             </div>
           </div>
 
@@ -344,7 +321,7 @@
             </label>
             <select
               formControlName="rol"
-              class="w-full p-2.5 text-sm rounded-xl border border-slate-300 focus:border-emerald-600 focus:outline-none bg-white">
+              class="w-full p-2.5 text-sm rounded-xl border border-slate-300 focus:border-purple-600 focus:outline-none bg-white">
               <option value="ADMINISTRADOR">Administrador</option>
               <option value="AGRONOMO">Agrónomo</option>
               <option value="BODEGUERO">Bodeguero</option>
@@ -358,14 +335,14 @@
         <!-- Campo: Correo Electrónico -->
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
-            Correo Electrónico Corporativo *
+            Correo Electrónico *
           </label>
           <input
             type="email"
             formControlName="email"
-            placeholder="usuario@predia.cl"
+            placeholder="nombre&#64;correo.cl"
             [class.border-rose-400]="crearUsuarioForm.get('email')?.touched && crearUsuarioForm.get('email')?.invalid"
-            class="w-full p-2.5 text-sm rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none" />
+            class="w-full p-2.5 text-sm rounded-xl border border-slate-300 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 focus:outline-none" />
           <div *ngIf="crearUsuarioForm.get('email')?.touched && crearUsuarioForm.get('email')?.invalid" class="text-[11px] text-rose-600 mt-1">
             <span *ngIf="crearUsuarioForm.get('email')?.errors?.['required']">El correo electrónico es obligatorio.</span>
             <span *ngIf="crearUsuarioForm.get('email')?.errors?.['email']">Ingrese una dirección de correo válida (ej: nombre&#64;dominio.cl).</span>
@@ -422,7 +399,7 @@
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
         <h3 id="tituloModalEditar" class="text-base font-bold text-slate-800 flex items-center gap-2">
           <span>✏️</span>
-          <span>Editar Usuario #{{ usuarioSeleccionado()?.id_usuario }}</span>
+          <span>Editar Usuario</span>
         </h3>
         <button
           type="button"

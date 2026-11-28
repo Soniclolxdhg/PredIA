@@ -13,10 +13,19 @@ import {
   ProyeccionCicloDto
 } from '../../core/models/dtos';
 
+export type PeriodoGrafico =
+  | 'DIARIO'
+  | 'MENSUAL'
+  | 'ULTIMOS_7_DIAS'
+  | 'ULTIMOS_30_DIAS'
+  | 'ULTIMOS_3_MESES'
+  | 'ULTIMOS_6_MESES'
+  | 'ULTIMOS_12_MESES';
+
 /**
- * Panel de Control Ejecutivo & Analytics (HU11).
- * Consolida métricas directivas, 5 gráficos Chart.js nativos y la inferencia predictiva
- * de rendimiento y riesgo agroclimático de ciclos activos.
+ * Panel de Control Ejecutivo & Analytics.
+ * Consolida métricas directivas, gráficos Chart.js con selector temporal de período/fecha
+ * e inferencia predictiva de rendimiento y riesgo agroclimático de ciclos activos.
  */
 @Component({
   selector: 'app-dashboard',
@@ -34,6 +43,80 @@ export class DashboardComponent implements OnInit {
   readonly kpisApi = signal<DashboardKpisDto | null>(null);
   readonly graficosApi = signal<DashboardGraficosDto | null>(null);
   readonly proyeccionesApi = signal<ProyeccionCicloDto[]>([]);
+
+  // Selector de período y fecha para filtrar los gráficos
+  private readonly hoyIso = new Date().toISOString().split('T')[0];
+  readonly periodoSeleccionado = signal<PeriodoGrafico>('MENSUAL');
+  readonly mesSeleccionado = signal<string>(this.hoyIso.slice(0, 7)); // YYYY-MM
+  readonly fechaReferencia = signal<string>(this.hoyIso); // YYYY-MM-DD
+
+  // Rango de fechas derivado según período y fecha seleccionados
+  readonly rangoFechas = computed(() => {
+    const periodo = this.periodoSeleccionado();
+    const refStr = periodo === 'MENSUAL' ? `${this.mesSeleccionado()}-01` : this.fechaReferencia();
+    const ref = new Date(`${refStr}T00:00:00`);
+
+    let inicio = new Date(ref);
+    let fin = new Date(ref);
+
+    switch (periodo) {
+      case 'DIARIO':
+        break;
+      case 'MENSUAL': {
+        const [y, m] = this.mesSeleccionado().split('-').map(Number);
+        inicio = new Date(y, (m || 1) - 1, 1);
+        fin = new Date(y, m || 1, 0);
+        break;
+      }
+      case 'ULTIMOS_7_DIAS':
+        inicio.setDate(fin.getDate() - 6);
+        break;
+      case 'ULTIMOS_30_DIAS':
+        inicio.setDate(fin.getDate() - 29);
+        break;
+      case 'ULTIMOS_3_MESES':
+        inicio.setMonth(fin.getMonth() - 3);
+        break;
+      case 'ULTIMOS_6_MESES':
+        inicio.setMonth(fin.getMonth() - 6);
+        break;
+      case 'ULTIMOS_12_MESES':
+        inicio.setMonth(fin.getMonth() - 12);
+        break;
+    }
+
+    const fmt = (d: Date) => d.toISOString().split('T')[0];
+    return {
+      inicioIso: fmt(inicio),
+      finIso: fmt(fin),
+      mesInicio: fmt(inicio).slice(0, 7),
+      mesFin: fmt(fin).slice(0, 7)
+    };
+  });
+
+  readonly etiquetaPeriodoCorto = computed(() => {
+    switch (this.periodoSeleccionado()) {
+      case 'DIARIO': return 'Diario';
+      case 'MENSUAL': return 'Mensual';
+      case 'ULTIMOS_7_DIAS': return 'Últimos 7 días';
+      case 'ULTIMOS_30_DIAS': return 'Últimos 30 días';
+      case 'ULTIMOS_3_MESES': return 'Últimos 3 meses';
+      case 'ULTIMOS_6_MESES': return 'Últimos 6 meses';
+      case 'ULTIMOS_12_MESES': return 'Últimos 12 meses';
+    }
+  });
+
+  readonly etiquetaRangoActivo = computed(() => {
+    const r = this.rangoFechas();
+    if (this.periodoSeleccionado() === 'MENSUAL') {
+      const [y, m] = this.mesSeleccionado().split('-');
+      return `Mensual (${m}/${y})`;
+    }
+    if (this.periodoSeleccionado() === 'DIARIO') {
+      return `Día ${this.fechaReferencia()}`;
+    }
+    return `${this.etiquetaPeriodoCorto()} (${r.inicioIso} al ${r.finIso})`;
+  });
 
   // Opciones globales de configuración de Chart.js
   readonly opcionesBarVertical: ChartOptions<'bar'> = {
@@ -165,10 +248,46 @@ export class DashboardComponent implements OnInit {
   readonly alertaStockInminente = computed(() => this.kpisAlertas().alertasStockCriticoAbiertas > 0);
 
   // ==========================================
-  // CONFIGURACIÓN DE DATASETS PARA CHART.JS
+  // CONFIGURACIÓN DE DATASETS PARA CHART.JS (REACTIVOS AL SELECTOR TEMPORAL)
   // ==========================================
 
   readonly dataGraficoRendimiento = computed<ChartConfiguration<'bar'>['data']>(() => {
+    const rango = this.rangoFechas();
+    const cosechasLocales = this.erpService.cosechas();
+
+    if (cosechasLocales.length > 0) {
+      const naves = this.erpService.naves();
+      const labels = naves.map((n) => `${n.codigo_nave} - ${n.nombre}`);
+      const superficies = naves.map((n) => n.superficie_m2);
+      const kilos = naves.map((n) => {
+        const cos = cosechasLocales.filter((c) => {
+          const ciclo = this.erpService.ciclos().find((ci) => ci.id_ciclo === c.id_ciclo);
+          const f = (c.fecha_cosecha || '').slice(0, 10);
+          const enRango = !f || (f >= rango.inicioIso && f <= rango.finIso);
+          return ciclo?.id_nave === n.id_nave && enRango;
+        });
+        return cos.reduce((acc, c) => acc + (c.kilos_netos || 0), 0);
+      });
+
+      return {
+        labels,
+        datasets: [
+          {
+            label: 'Kilos Cosechados (Kg)',
+            data: kilos,
+            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+            borderRadius: 6
+          },
+          {
+            label: 'Superficie (m²)',
+            data: superficies,
+            backgroundColor: 'rgba(59, 130, 246, 0.65)',
+            borderRadius: 6
+          }
+        ]
+      };
+    }
+
     const apiData = this.graficosApi()?.rendimientoPorNave;
     if (apiData) {
       return {
@@ -178,28 +297,18 @@ export class DashboardComponent implements OnInit {
     }
 
     const naves = this.erpService.naves();
-    const labels = naves.map((n) => n.codigo_nave);
-    const superficies = naves.map((n) => n.superficie_m2);
-    const kilos = naves.map((n) => {
-      const cos = this.erpService.cosechas().filter((c) => {
-        const ciclo = this.erpService.ciclos().find((ci) => ci.id_ciclo === c.id_ciclo);
-        return ciclo?.id_nave === n.id_nave;
-      });
-      return cos.reduce((acc, c) => acc + (c.kilos_netos || 0), 0);
-    });
-
     return {
-      labels,
+      labels: naves.map((n) => n.codigo_nave),
       datasets: [
         {
           label: 'Kilos Cosechados (Kg)',
-          data: kilos,
+          data: naves.map(() => 0),
           backgroundColor: 'rgba(16, 185, 129, 0.85)',
           borderRadius: 6
         },
         {
           label: 'Superficie (m²)',
-          data: superficies,
+          data: naves.map((n) => n.superficie_m2),
           backgroundColor: 'rgba(59, 130, 246, 0.65)',
           borderRadius: 6
         }
@@ -208,32 +317,65 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly dataGraficoEvolucionFinanciera = computed<ChartConfiguration<'bar'>['data']>(() => {
+    const rango = this.rangoFechas();
     const apiData = this.graficosApi()?.evolucionFinanciera;
-    if (apiData) {
+
+    if (apiData && Array.isArray(apiData.labels) && apiData.labels.length > 0) {
+      // Filtrar las etiquetas YYYY-MM del backend según el rango seleccionado
+      const indicesValidos: number[] = [];
+      apiData.labels.forEach((lbl, idx) => {
+        const normalizada = String(lbl).trim();
+        if (/^\d{4}-\d{2}$/.test(normalizada)) {
+          if (normalizada >= rango.mesInicio && normalizada <= rango.mesFin) {
+            indicesValidos.push(idx);
+          }
+        } else {
+          indicesValidos.push(idx);
+        }
+      });
+
+      if (indicesValidos.length > 0) {
+        return {
+          labels: indicesValidos.map((i) => apiData.labels[i]),
+          datasets: apiData.datasets.map((ds: any) => ({
+            ...ds,
+            data: indicesValidos.map((i) => ds.data[i] ?? 0)
+          }))
+        };
+      }
+
+      // Si no hay ventas en el período seleccionado, mostrar el período con valores en 0
+      const etiquetaVacia = this.periodoSeleccionado() === 'MENSUAL'
+        ? this.mesSeleccionado()
+        : this.etiquetaPeriodoCorto();
+
       return {
-        labels: apiData.labels,
-        datasets: apiData.datasets as any
+        labels: [etiquetaVacia],
+        datasets: apiData.datasets.map((ds: any) => ({
+          ...ds,
+          data: [0]
+        }))
       };
     }
 
     return {
-      labels: ['Septiembre', 'Octubre', 'Noviembre'],
+      labels: [this.mesSeleccionado()],
       datasets: [
         {
           label: 'Ingresos Totales ($)',
-          data: [3500000, 4800000, this.kpisComercial().ingresosTotalesCLP || 5800000],
+          data: [this.kpisComercial().ingresosTotalesCLP || 0],
           backgroundColor: 'rgba(16, 185, 129, 0.85)',
           borderRadius: 6
         },
         {
           label: 'Costos de Venta ($)',
-          data: [1800000, 2500000, (this.kpisComercial().ingresosTotalesCLP - this.kpisComercial().margenBrutoTotalCLP) || 3100000],
+          data: [Math.max(0, (this.kpisComercial().ingresosTotalesCLP || 0) - (this.kpisComercial().margenBrutoTotalCLP || 0))],
           backgroundColor: 'rgba(239, 68, 68, 0.75)',
           borderRadius: 6
         },
         {
           label: 'Margen Bruto ($)',
-          data: [1700000, 2300000, this.kpisComercial().margenBrutoTotalCLP || 2700000],
+          data: [this.kpisComercial().margenBrutoTotalCLP || 0],
           backgroundColor: 'rgba(245, 158, 11, 0.9)',
           borderRadius: 6
         }
@@ -242,6 +384,40 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly dataGraficoEstructuraCostos = computed<ChartConfiguration<'doughnut'>['data']>(() => {
+    const rango = this.rangoFechas();
+    const asistencias = this.erpService.asistencias().filter((a) => {
+      const f = (a.fecha_jornada || '').slice(0, 10);
+      return !f || (f >= rango.inicioIso && f <= rango.finIso);
+    });
+    const indirectos = this.erpService.costosIndirectos().filter((c) => {
+      const f = (c.fecha_imputacion || '').slice(0, 10);
+      return !f || (f >= rango.inicioIso && f <= rango.finIso);
+    });
+    const insumosMov = this.erpService.movimientosBodega().filter((m) => {
+      const f = (m.fecha_movimiento || '').slice(0, 10);
+      return (
+        (m.tipo_movimiento === 'SALIDA_LABOR' || m.tipo_movimiento === 'AJUSTE_MERMA') &&
+        (!f || (f >= rango.inicioIso && f <= rango.finIso))
+      );
+    });
+
+    const moLocal = asistencias.reduce((acc, a) => acc + a.monto_devengado, 0);
+    const indLocal = indirectos.reduce((acc, c) => acc + c.monto_total_prorrateado, 0);
+    const insLocal = insumosMov.reduce((acc, m) => acc + m.monto_total_movimiento, 0);
+
+    if (moLocal + indLocal + insLocal > 0) {
+      return {
+        labels: ['Insumos Agrícolas', 'Mano de Obra Directa', 'Costos Indirectos y Prorrateo'],
+        datasets: [
+          {
+            data: [insLocal, moLocal, indLocal],
+            backgroundColor: ['#3B82F6', '#10B981', '#8B5CF6'],
+            hoverOffset: 6
+          }
+        ]
+      };
+    }
+
     const apiData = this.graficosApi()?.estructuraCostos;
     if (apiData) {
       return {
@@ -255,7 +431,7 @@ export class DashboardComponent implements OnInit {
       labels: ['Insumos Agrícolas', 'Mano de Obra Directa', 'Costos Indirectos y Prorrateo'],
       datasets: [
         {
-          data: [c.insumosAgricolasCLP || 3200000, c.manoObraDevengadaCLP || 4150000, c.costosIndirectosCLP || 1100000],
+          data: [c.insumosAgricolasCLP || 0, c.manoObraDevengadaCLP || 0, c.costosIndirectosCLP || 0],
           backgroundColor: ['#3B82F6', '#10B981', '#8B5CF6'],
           hoverOffset: 6
         }
@@ -266,6 +442,18 @@ export class DashboardComponent implements OnInit {
   readonly dataGraficoClima = computed<ChartConfiguration<'line'>['data']>(() => {
     const apiData = this.graficosApi()?.pronosticoClimatico;
     if (apiData) {
+      if (this.periodoSeleccionado() === 'DIARIO') {
+        const idx = apiData.labels.findIndex((l) => String(l).startsWith(this.fechaReferencia()));
+        if (idx >= 0) {
+          return {
+            labels: [apiData.labels[idx]],
+            datasets: apiData.datasets.map((ds: any) => ({
+              ...ds,
+              data: [ds.data[idx]]
+            }))
+          };
+        }
+      }
       return {
         labels: apiData.labels,
         datasets: apiData.datasets as any
@@ -310,7 +498,7 @@ export class DashboardComponent implements OnInit {
   });
 
   // ==========================================
-  // TABLA 20: PROYECCIONES PREDICTIVAS
+  // PROYECCIONES PREDICTIVAS
   // ==========================================
 
   readonly proyeccionesList = computed<ProyeccionCicloDto[]>(() => {
@@ -349,6 +537,10 @@ export class DashboardComponent implements OnInit {
     this.recargarDashboard();
   }
 
+  cambiarPeriodo(periodo: PeriodoGrafico): void {
+    this.periodoSeleccionado.set(periodo);
+  }
+
   recargarDashboard(): void {
     this.cargando.set(true);
 
@@ -362,12 +554,10 @@ export class DashboardComponent implements OnInit {
         this.cargando.set(false);
       },
       error: () => {
-        // Enlace resiliente con estado en memoria de ErpDataService y WeatherService
         this.cargando.set(false);
       }
     });
 
-    // Refrescar también pronóstico en WeatherService
     this.weatherService.cargarPronostico();
   }
 

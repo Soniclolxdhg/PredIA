@@ -1,12 +1,12 @@
 <div class="space-y-6">
-  <!-- Encabezado con Botones de Acción -->
-  <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <!-- Encabezado Sólido Teal (Módulo Comercial & Ventas) -->
+  <div class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-950 text-white p-5 sm:p-6 rounded-2xl shadow-sm border border-teal-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
         <span class="text-2xl" aria-hidden="true">🛒</span>
-        <h2 class="text-xl font-bold text-slate-800">Comercial & Ventas: Clientes y Notas de Venta</h2>
+        <h2 class="text-xl sm:text-2xl font-black tracking-tight">Comercial & Ventas: Clientes y Notas de Venta</h2>
       </div>
-      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+      <p class="text-xs sm:text-sm text-teal-100 mt-1">
         Directorio comercial mayorista, emisión de comprobantes con trazabilidad de cosecha y control de margen bruto operativo.
       </p>
     </div>
@@ -15,28 +15,17 @@
       <button
         type="button"
         (click)="abrirModalCliente()"
-        class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm rounded-xl border border-slate-300 transition-colors flex items-center gap-1.5 touch-target">
+        class="px-3.5 py-2.5 bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm rounded-xl border border-white/25 transition-colors flex items-center gap-1.5 touch-target">
         <span>👤</span>
         <span>Nuevo Cliente</span>
       </button>
       <button
         type="button"
         (click)="abrirModalVenta()"
-        class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-colors flex items-center gap-1.5 touch-target">
+        class="px-4 py-2.5 bg-white text-teal-900 hover:bg-teal-50 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors flex items-center gap-1.5 touch-target">
         <span>📄</span>
         <span>Emitir Nota de Venta</span>
       </button>
-    </div>
-  </div>
-
-  <!-- Banner Informativo Oficial -->
-  <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs sm:text-sm text-emerald-900 shadow-xs flex items-start gap-3">
-    <span class="text-xl">ℹ️</span>
-    <div class="space-y-1">
-      <div class="font-bold">Módulo Comercial & Ventas (Fase 5)</div>
-      <p class="text-xs text-emerald-800">
-        Control de saldos cosechados disponibles para venta, cálculo automático del margen operativo contra el costo real $/Kg del ciclo y ciclo de despacho logístico.
-      </p>
     </div>
   </div>
 
@@ -51,64 +40,64 @@
     <button (click)="mensajeExito.set(null)" class="text-emerald-700 font-bold hover:text-emerald-950 px-2 py-1">✕</button>
   </div>
 
-  <!-- KPIs Comerciales & Rentabilidad -->
+  <!-- KPIs Comerciales & Rentabilidad (Cards Pastel Diferenciadas) -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <!-- Facturación Total -->
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-      <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+    <div class="bg-purple-50/75 p-5 rounded-2xl border border-purple-200 shadow-xs">
+      <div class="flex items-center justify-between text-purple-700 text-xs font-bold mb-1">
         <span>FACTURACIÓN TOTAL</span>
         <span>💵</span>
       </div>
-      <div class="text-2xl font-black font-mono text-slate-900">
-        \${{ kpis().totalVentasMonto | number }}
+      <div class="text-2xl font-black font-mono text-purple-950">
+        ${{ kpis().totalVentasMonto | number }}
       </div>
-      <p class="text-[11px] text-slate-500 mt-1">Ingresos brutos acumulados</p>
+      <p class="text-[11px] text-purple-800/80 mt-1">Ingresos brutos acumulados</p>
     </div>
 
     <!-- Margen Bruto Operativo -->
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-      <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+    <div class="bg-emerald-50/75 p-5 rounded-2xl border border-emerald-200 shadow-xs">
+      <div class="flex items-center justify-between text-emerald-700 text-xs font-bold mb-1">
         <span>MARGEN OPERATIVO</span>
         <span>📈</span>
       </div>
-      <div class="text-2xl font-black font-mono text-emerald-700">
-        \${{ kpis().margenBrutoTotal | number }}
+      <div class="text-2xl font-black font-mono text-emerald-900">
+        ${{ kpis().margenBrutoTotal | number }}
       </div>
-      <p class="text-[11px] text-emerald-700 font-semibold mt-1">
+      <p class="text-[11px] text-emerald-800 font-semibold mt-1">
         Retorno: {{ kpis().margenPorcentaje }}% sobre ventas
       </p>
     </div>
 
     <!-- Volumen Comercializado -->
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-      <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+    <div class="bg-blue-50/75 p-5 rounded-2xl border border-blue-200 shadow-xs">
+      <div class="flex items-center justify-between text-blue-700 text-xs font-bold mb-1">
         <span>VOLUMEN DESPACHADO</span>
         <span>🧺</span>
       </div>
-      <div class="text-2xl font-black font-mono text-blue-700">
+      <div class="text-2xl font-black font-mono text-blue-950">
         {{ totalKilosVendidos() | number }} Kg
       </div>
-      <p class="text-[11px] text-slate-500 mt-1">Kilos comercializados en terreno</p>
+      <p class="text-[11px] text-blue-800/80 mt-1">Kilos comercializados en terreno</p>
     </div>
 
     <!-- Estado Logístico Despachos -->
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-      <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+    <div class="bg-amber-50/75 p-5 rounded-2xl border border-amber-200 shadow-xs">
+      <div class="flex items-center justify-between text-amber-700 text-xs font-bold mb-1">
         <span>ESTADO LOGÍSTICO</span>
         <span>🚚</span>
       </div>
       <div class="flex items-center gap-2 mt-1">
-        <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-amber-100 text-amber-800 border border-amber-200">
+        <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-amber-100 text-amber-800 border border-amber-300">
           {{ conteoDespacho().pendientes }} Pend.
         </span>
-        <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-blue-100 text-blue-800 border border-blue-200">
+        <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-blue-100 text-blue-800 border border-blue-300">
           {{ conteoDespacho().despachados }} Desp.
         </span>
-        <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">
+        <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300">
           {{ conteoDespacho().entregados }} Entr.
         </span>
       </div>
-      <p class="text-[11px] text-slate-500 mt-2">Seguimiento de entregas</p>
+      <p class="text-[11px] text-amber-800/80 mt-2">Seguimiento de entregas</p>
     </div>
   </div>
 
@@ -171,16 +160,16 @@
               {{ v.kilos_vendidos | number }} Kg
             </td>
             <td class="p-3 text-right font-mono text-slate-700">
-              \${{ v.precio_unitario_venta | number }}
+              ${{ v.precio_unitario_venta | number }}
             </td>
             <td class="p-3 text-right font-mono font-bold text-slate-900">
-              \${{ v.monto_total_ingreso | number }}
+              ${{ v.monto_total_ingreso | number }}
             </td>
             <td class="p-3 text-right font-mono text-slate-500 text-xs">
-              \${{ v.costo_unitario_ciclo_ref | number:'1.1-1' }}
+              ${{ v.costo_unitario_ciclo_ref | number:'1.1-1' }}
             </td>
             <td class="p-3 text-right font-mono font-bold text-emerald-700">
-              +\${{ v.margen_bruto_operativo | number }}
+              +${{ v.margen_bruto_operativo | number }}
             </td>
             <td class="p-3 text-center">
               <span [class]="getClaseDespacho(v.estado_despacho)" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border">
@@ -383,19 +372,19 @@
           <div class="flex justify-between items-center text-slate-600">
             <span>Total a Facturar Estimado:</span>
             <span class="font-mono font-bold text-slate-900 text-sm">
-              \${{ calcularTotalVentaPrevia() | number }}
+              ${{ calcularTotalVentaPrevia() | number }}
             </span>
           </div>
           <div class="flex justify-between items-center text-slate-600">
             <span>Costo Unitario Ref. $/Kg:</span>
             <span class="font-mono font-bold text-slate-700">
-              \${{ costoUnitarioRefPrevia() | number:'1.1-1' }} /Kg
+              ${{ costoUnitarioRefPrevia() | number:'1.1-1' }} /Kg
             </span>
           </div>
           <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
             <span class="font-bold text-emerald-800">Margen Bruto Operativo:</span>
             <span class="font-mono font-black text-emerald-700 text-sm">
-              +\${{ calcularMargenVentaPrevia() | number }} ({{ calcularMargenPctPrevia() }}%)
+              +${{ calcularMargenVentaPrevia() | number }} ({{ calcularMargenPctPrevia() }}%)
             </span>
           </div>
         </div>
@@ -643,9 +632,9 @@
               <td class="p-2.5 font-mono font-bold text-slate-900">{{ v.numero_nota_venta }}</td>
               <td class="p-2.5 text-slate-500 font-mono">{{ v.fecha_venta }}</td>
               <td class="p-2.5 text-right font-mono font-semibold">{{ v.kilos_vendidos | number }} Kg</td>
-              <td class="p-2.5 text-right font-mono">\${{ v.precio_unitario_venta | number }}</td>
-              <td class="p-2.5 text-right font-mono font-bold text-slate-900">\${{ v.monto_total_ingreso | number }}</td>
-              <td class="p-2.5 text-right font-mono font-bold text-emerald-700">+\${{ v.margen_bruto_operativo | number }}</td>
+              <td class="p-2.5 text-right font-mono">${{ v.precio_unitario_venta | number }}</td>
+              <td class="p-2.5 text-right font-mono font-bold text-slate-900">${{ v.monto_total_ingreso | number }}</td>
+              <td class="p-2.5 text-right font-mono font-bold text-emerald-700">+${{ v.margen_bruto_operativo | number }}</td>
               <td class="p-2.5 text-center">
                 <span [class]="getClaseDespacho(v.estado_despacho)" class="px-2 py-0.5 rounded-full text-[10px] font-bold border">
                   {{ v.estado_despacho }}

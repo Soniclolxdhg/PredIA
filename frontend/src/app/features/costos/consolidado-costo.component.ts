@@ -10,35 +10,24 @@ import { LiquidacionCicloResponse } from '../../core/models/dtos';
   imports: [CommonModule],
   template: `
     <div class="space-y-6">
-      <!-- Encabezado -->
-      <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-6 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <!-- Encabezado Sólido Azul (Módulo Costos & Finanzas) -->
+      <div class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-950 text-white p-6 rounded-2xl shadow-sm border border-blue-700/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Motor de Costeo Agroindustrial</span>
-          <h2 class="text-xl font-bold flex items-center gap-2 mt-0.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-200">Motor de Costeo Agroindustrial</span>
+          <h2 class="text-xl sm:text-2xl font-black flex items-center gap-2 mt-0.5">
             <span>💲</span>
             <span>Consolidado de Costo Real $/Kg</span>
           </h2>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+          <p class="text-xs sm:text-sm text-blue-100 mt-1">
             Fórmula: (Mano de Obra + Insumos + Indirectos) &divide; Kilos Cosechados = Costo Unitario Real.
           </p>
         </div>
 
-        <div class="bg-emerald-500/20 border border-emerald-500/40 p-4 rounded-xl text-center self-start md:self-auto">
-          <div class="text-xs uppercase font-bold text-emerald-300">Costo Promedio Global</div>
-          <div class="text-2xl font-black font-mono text-emerald-400">
-            \${{ erpService.kpisFinancieros().costoPromedioKg }} <span class="text-xs font-normal text-slate-300">/Kg</span>
+        <div class="bg-white/15 border border-white/25 p-4 rounded-xl text-center self-start md:self-auto backdrop-blur-xs">
+          <div class="text-xs uppercase font-bold text-blue-100">Costo Promedio Global</div>
+          <div class="text-2xl font-black font-mono text-white">
+            \${{ erpService.kpisFinancieros().costoPromedioKg }} <span class="text-xs font-normal text-blue-200">/Kg</span>
           </div>
-        </div>
-      </div>
-
-      <!-- Banner Informativo -->
-      <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs sm:text-sm text-emerald-900 shadow-xs flex items-start gap-3">
-        <span class="text-xl">📊</span>
-        <div class="space-y-1">
-          <div class="font-bold">Liquidación y Consolidación de Costos por Ciclo</div>
-          <p class="text-xs text-emerald-800">
-            Cálculo integral del costo acumulado (Mano de obra devengada + Insumos de bodega + Prorrateo indirecto) contrastado con el volumen cosechado para obtener el costo unitario por kilo y margen económico.
-          </p>
         </div>
       </div>
 
@@ -48,51 +37,51 @@ import { LiquidacionCicloResponse } from '../../core/models/dtos';
         <button (click)="mensajeExito.set(null)" class="text-emerald-700 font-bold px-2 py-1">✕</button>
       </div>
 
-      <!-- 4 Métricas de Desglose de Costos -->
+      <!-- 4 Métricas Pastel de Desglose de Costos -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Mano de Obra -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+        <div class="bg-blue-50/75 p-5 rounded-2xl border border-blue-200 shadow-xs">
+          <div class="flex items-center justify-between text-blue-700 text-xs font-bold mb-1">
             <span>MANO DE OBRA</span>
             <span>👷</span>
           </div>
-          <div class="text-xl font-black text-slate-900 font-mono">
+          <div class="text-xl font-black text-blue-950 font-mono">
             \${{ totalJornales | number }}
           </div>
-          <p class="text-[11px] text-slate-500 mt-1">Jornales y horas hombre dedicadas</p>
+          <p class="text-[11px] text-blue-800/80 mt-1">Jornales y horas hombre dedicadas</p>
         </div>
 
         <!-- Insumos & Agroquímicos -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+        <div class="bg-amber-50/75 p-5 rounded-2xl border border-amber-200 shadow-xs">
+          <div class="flex items-center justify-between text-amber-700 text-xs font-bold mb-1">
             <span>INSUMOS BODEGA</span>
             <span>📦</span>
           </div>
-          <div class="text-xl font-black text-slate-900 font-mono">
+          <div class="text-xl font-black text-amber-950 font-mono">
             \${{ totalInsumosConsumidos | number }}
           </div>
-          <p class="text-[11px] text-slate-500 mt-1">Fertilizantes, semillas y mermas</p>
+          <p class="text-[11px] text-amber-800/80 mt-1">Fertilizantes, semillas y mermas</p>
         </div>
 
         <!-- Gastos Indirectos -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+        <div class="bg-purple-50/75 p-5 rounded-2xl border border-purple-200 shadow-xs">
+          <div class="flex items-center justify-between text-purple-700 text-xs font-bold mb-1">
             <span>COSTOS INDIRECTOS</span>
             <span>💡</span>
           </div>
-          <div class="text-xl font-black text-slate-900 font-mono">
+          <div class="text-xl font-black text-purple-950 font-mono">
             \${{ totalIndirectos | number }}
           </div>
-          <p class="text-[11px] text-slate-500 mt-1">Luz, bombeo, agua y mantención</p>
+          <p class="text-[11px] text-purple-800/80 mt-1">Luz, bombeo, agua y mantención</p>
         </div>
 
         <!-- Kilos Cosechados -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+        <div class="bg-emerald-50/75 p-5 rounded-2xl border border-emerald-200 shadow-xs">
+          <div class="flex items-center justify-between text-emerald-700 text-xs font-bold mb-1">
             <span>VOLUMEN COSECHADO</span>
             <span>🧺</span>
           </div>
-          <div class="text-xl font-black text-emerald-700 font-mono">
+          <div class="text-xl font-black text-emerald-950 font-mono">
             {{ erpService.kpisFinancieros().totalKgCosechados | number }} Kg
           </div>
           <p class="text-[11px] text-slate-500 mt-1">Base de prorrateo unitario</p>

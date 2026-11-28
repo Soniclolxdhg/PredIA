@@ -136,6 +136,7 @@ export class CiclosCultivoComponent implements OnInit {
 
   ngOnInit(): void {
     this.recargarDatos();
+    this.catalogosService.cargarTodos().subscribe();
   }
 
   /**
