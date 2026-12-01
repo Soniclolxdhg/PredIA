@@ -185,7 +185,12 @@
               </span>
             </td>
             <td class="p-3 font-medium text-slate-800 max-w-md">
-              {{ a.mensaje }}
+              <div>{{ a.mensaje }}</div>
+              <div
+                *ngIf="a.estado === 'ATENDIDA' && obtenerProtocolo(a.idAlerta) as prot"
+                class="mt-2 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                <span class="font-bold">🛡️ Protocolo aplicado:</span> {{ prot.observacion }}
+              </div>
             </td>
             <td class="p-3 text-center">
               <span
@@ -202,9 +207,13 @@
                 class="px-2.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors">
                 Marcar Atendida
               </button>
-              <span *ngIf="a.estado === 'ATENDIDA'" class="text-xs text-slate-400 font-semibold">
-                ✓ Protocolo aplicado
-              </span>
+              <button
+                *ngIf="a.estado === 'ATENDIDA'"
+                type="button"
+                (click)="abrirModalVerProtocolo(a)"
+                class="px-2.5 py-1 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-300 transition-colors">
+                👁️ Ver Protocolo
+              </button>
             </td>
           </tr>
           <tr *ngIf="alertasHeladas().length === 0">
@@ -263,6 +272,68 @@
           [disabled]="!observacionAtencion().trim()"
           class="px-5 py-2 text-sm bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold rounded-xl shadow-xs transition-colors">
           Confirmar y Atender
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONSULTAR / EDITAR PROTOCOLO DE MITIGACIÓN APLICADO -->
+  <div
+    *ngIf="modalVerProtocoloVisible() && alertaConsultada() as alerta"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalVerProtocolo"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="tituloModalVerProtocolo" class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <span>🛡️</span>
+          <span>Protocolo Aplicado — Alerta #{{ alerta.idAlerta }}</span>
+        </h3>
+        <button (click)="cerrarModalVerProtocolo()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
+          <div class="text-[11px] font-bold uppercase text-slate-500 mb-1">Evento Registrado ({{ alerta.fechaEmision | date:'short' }})</div>
+          <p>{{ alerta.mensaje }}</p>
+        </div>
+
+        <div *ngIf="obtenerProtocolo(alerta.idAlerta) as prot" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
+          <div class="text-[11px] font-bold uppercase text-emerald-700">
+            Atendida por {{ prot.responsable }} &bull; {{ prot.fechaAtencion | date:'short' }}
+          </div>
+          <p class="font-medium">{{ prot.observacion }}</p>
+        </div>
+
+        <div *ngIf="!obtenerProtocolo(alerta.idAlerta)" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+          Esta alerta fue marcada como atendida anteriormente sin detalle guardado en este navegador. Puede registrar o actualizar la observación aquí abajo:
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Medidas Aplicadas / Observación</label>
+          <textarea
+            [ngModel]="observacionConsultada()"
+            (ngModelChange)="observacionConsultada.set($event)"
+            rows="3"
+            placeholder="Detalle las medidas aplicadas en terreno..."
+            class="w-full p-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="pt-3 flex gap-3 justify-end border-t border-slate-100">
+        <button
+          type="button"
+          (click)="cerrarModalVerProtocolo()"
+          class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium">
+          Cerrar
+        </button>
+        <button
+          type="button"
+          (click)="guardarObservacionProtocolo()"
+          [disabled]="!observacionConsultada().trim()"
+          class="px-5 py-2 text-sm bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold rounded-xl shadow-xs transition-colors">
+          Guardar Protocolo
         </button>
       </div>
     </div>

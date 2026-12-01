@@ -3,12 +3,21 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WeatherService } from '../../core/services/weather.service';
 import { ClimaApiService } from '../../core/services/clima-api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { AlertaHeladaDto } from '../../core/models/dtos';
+
+interface ProtocoloAplicado {
+  observacion: string;
+  fechaAtencion: string;
+  responsable: string;
+}
+
+const STORAGE_CLIMA_PROTOCOLOS_KEY = 'predia_clima_protocolos_v1';
 
 /**
  * Componente Agroclimático & Alertas de Helada (HU12).
  * Monitorea el pronóstico a 7 días en el predio,
- * detecta umbrales críticos (< 2.0°C) y permite registrar protocolos
+ * detecta umbrales críticos (< 2.0°C) y permite registrar y consultar protocolos
  * de mitigación agronómica para proteger los invernaderos.
  */
 @Component({
@@ -20,12 +29,14 @@ import { AlertaHeladaDto } from '../../core/models/dtos';
 export class ClimaComponent implements OnInit {
   readonly weatherService = inject(WeatherService);
   private readonly climaApi = inject(ClimaApiService);
+  private readonly authService = inject(AuthService);
 
   readonly sincronizando = signal<boolean>(false);
   readonly mensajeExito = signal<string | null>(null);
   readonly mensajeError = signal<string | null>(null);
   readonly alertasHeladas = signal<AlertaHeladaDto[]>([]);
   readonly limiteAlertas = signal<number>(5);
+  readonly protocolosAplicados = signal<Record<string, ProtocoloAplicado>>({});
 
   readonly alertasVisibles = computed(() => {
     const limite = this.limiteAlertas();
@@ -37,13 +48,58 @@ export class ClimaComponent implements OnInit {
   readonly alertaSeleccionadaId = signal<number | null>(null);
   readonly observacionAtencion = signal<string>('Se encendieron calefactores diésel y se aseguraron cortinas térmicas perimetrales.');
 
+  readonly modalVerProtocoloVisible = signal<boolean>(false);
+  readonly alertaConsultada = signal<AlertaHeladaDto | null>(null);
+  readonly observacionConsultada = signal<string>('');
+
   ngOnInit(): void {
+    this.cargarProtocolosPersistidos();
     this.cargarAlertas();
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.cerrarModalAtender();
+    this.cerrarModalVerProtocolo();
+  }
+
+  private cargarProtocolosPersistidos(): void {
+    try {
+      const raw = localStorage.getItem(STORAGE_CLIMA_PROTOCOLOS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          this.protocolosAplicados.set(parsed);
+        }
+      }
+    } catch (e) {
+      console.warn('⚠️ No se pudieron cargar protocolos climáticos locales:', e);
+    }
+  }
+
+  private guardarProtocoloLocal(idAlerta: number, observacion: string): void {
+    const responsable = this.authService.currentUser()?.nombre_completo || 'Agrónomo de Campo';
+    const registro: ProtocoloAplicado = {
+      observacion: observacion.trim(),
+      fechaAtencion: new Date().toISOString(),
+      responsable
+    };
+
+    const actualizado = {
+      ...this.protocolosAplicados(),
+      [String(idAlerta)]: registro
+    };
+    this.protocolosAplicados.set(actualizado);
+
+    try {
+      localStorage.setItem(STORAGE_CLIMA_PROTOCOLOS_KEY, JSON.stringify(actualizado));
+    } catch (e) {
+      console.warn('⚠️ Error guardando protocolo climático en localStorage:', e);
+    }
+  }
+
+  obtenerProtocolo(idAlerta: number): ProtocoloAplicado | null {
+    return this.protocolosAplicados()[String(idAlerta)] || null;
   }
 
   cambiarLimiteAlertas(valor: string | number): void {
@@ -143,6 +199,30 @@ export class ClimaComponent implements OnInit {
     this.observacionAtencion.set(textarea.value);
   }
 
+  abrirModalVerProtocolo(alerta: AlertaHeladaDto): void {
+    this.alertaConsultada.set(alerta);
+    const existente = this.obtenerProtocolo(alerta.idAlerta);
+    this.observacionConsultada.set(existente?.observacion || '');
+    this.modalVerProtocoloVisible.set(true);
+  }
+
+  cerrarModalVerProtocolo(): void {
+    this.modalVerProtocoloVisible.set(false);
+    this.alertaConsultada.set(null);
+    this.observacionConsultada.set('');
+  }
+
+  guardarObservacionProtocolo(): void {
+    const alerta = this.alertaConsultada();
+    const texto = this.observacionConsultada().trim();
+    if (!alerta || !texto) return;
+
+    this.guardarProtocoloLocal(alerta.idAlerta, texto);
+    this.mensajeExito.set(`Protocolo de la alerta #${alerta.idAlerta} actualizado y guardado.`);
+    this.cerrarModalVerProtocolo();
+    setTimeout(() => this.mensajeExito.set(null), 4000);
+  }
+
   confirmarAtencionAlerta(): void {
     const id = this.alertaSeleccionadaId();
     if (!id) return;
@@ -152,12 +232,14 @@ export class ClimaComponent implements OnInit {
 
     this.climaApi.atenderAlerta(id, { estado: 'ATENDIDA', observacion }).subscribe({
       next: () => {
+        this.guardarProtocoloLocal(id, observacion);
         this.marcarAlertaLocal(id);
         this.mensajeExito.set(`Alerta #${id} atendida exitosamente. Protocolo fitosanitario registrado.`);
         this.cerrarModalAtender();
       },
       error: () => {
         // Enlace resiliente
+        this.guardarProtocoloLocal(id, observacion);
         this.marcarAlertaLocal(id);
         this.mensajeExito.set(`Alerta #${id} atendida. Protocolo fitosanitario registrado.`);
         this.cerrarModalAtender();
