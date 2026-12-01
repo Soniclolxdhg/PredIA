@@ -174,10 +174,27 @@ export class CiclosCultivoComponent implements OnInit {
    */
   getClaseEstadoNave(estado: string): string {
     switch (estado) {
-      case 'EN_CULTIVO': return 'bg-emerald-100 text-emerald-800 border-emerald-300';
-      case 'DISPONIBLE': return 'bg-blue-100 text-blue-800 border-blue-300';
-      case 'MANTENCION': return 'bg-amber-100 text-amber-800 border-amber-300';
-      default: return 'bg-slate-100 text-slate-700 border-slate-300';
+      case 'EN_CULTIVO':
+        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      case 'DISPONIBLE':
+        return 'bg-orange-100 text-orange-800 border-orange-300';
+      case 'MANTENCION':
+        return 'bg-rose-100 text-rose-800 border-rose-300';
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-300';
+    }
+  }
+
+  getClaseCardNave(estado: string): string {
+    switch (estado) {
+      case 'EN_CULTIVO':
+        return 'bg-emerald-50/70 border-emerald-300';
+      case 'DISPONIBLE':
+        return 'bg-orange-50/70 border-orange-300';
+      case 'MANTENCION':
+        return 'bg-rose-50/70 border-rose-300';
+      default:
+        return 'bg-white border-slate-200';
     }
   }
 

@@ -122,12 +122,10 @@
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div
         *ngFor="let nave of erpService.naves()"
-        class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
+        [class]="getClaseCardNave(nave.estado)"
+        class="rounded-2xl p-4 border shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
         <div>
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-              {{ nave.codigo_nave }}
-            </span>
+          <div class="flex items-center justify-end mb-2">
             <span [class]="getClaseEstadoNave(nave.estado)" class="text-[11px] font-bold px-2 py-0.5 rounded-full border">
               {{ formatEstadoNave(nave.estado) }}
             </span>

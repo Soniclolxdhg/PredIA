@@ -14,28 +14,52 @@
     </div>
   </div>
 
-  <!-- Alerta de confirmación de registro exitoso -->
+  <!-- Alerta de confirmación o error -->
   <div *ngIf="mensajeExito()" class="p-4 bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm rounded-xl flex items-center justify-between">
     <span class="font-bold">✓ {{ mensajeExito() }}</span>
     <button (click)="mensajeExito.set(null)" class="text-emerald-700 font-bold">✕</button>
+  </div>
+  <div *ngIf="mensajeError()" class="p-4 bg-rose-50 border border-rose-300 text-rose-800 text-sm rounded-xl flex items-center justify-between">
+    <span class="font-bold">⚠ {{ mensajeError() }}</span>
+    <button (click)="mensajeError.set(null)" class="text-rose-700 font-bold">✕</button>
   </div>
 
   <!-- Formulario para ingreso de la labor -->
   <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
     <form [formGroup]="laborForm" (ngSubmit)="onSubmitLabor()" class="space-y-5">
-      <!-- Selección del ciclo de cultivo receptor -->
-      <div>
-        <label class="block text-xs font-bold text-slate-800 uppercase tracking-wide mb-1.5">
-          Ciclo de Cultivo Activo Receptor *
-        </label>
-        <select
-          formControlName="id_ciclo"
-          class="w-full p-3 text-sm rounded-xl border-2 border-slate-300 bg-white font-medium focus:border-emerald-600 focus:outline-none touch-target">
-          <option value="" disabled>Seleccione el ciclo activo...</option>
-          <option *ngFor="let c of erpService.ciclosActivos()" [value]="c.id_ciclo">
-            Ciclo #{{ c.id_ciclo }}: {{ c.variedad }} • Nave #{{ c.id_nave }} ({{ c.temporada }})
-          </option>
-        </select>
+      <!-- Selección de Nave y Ciclo de Cultivo receptor -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-800 uppercase tracking-wide mb-1.5">
+            Nave / Invernadero *
+          </label>
+          <select
+            formControlName="id_nave"
+            (change)="onNaveChange($any($event.target).value)"
+            class="w-full p-3 text-sm rounded-xl border-2 border-slate-300 bg-white font-medium focus:border-emerald-600 focus:outline-none touch-target">
+            <option value="" disabled>Seleccione una nave...</option>
+            <option *ngFor="let n of erpService.naves()" [value]="n.id_nave">
+              {{ n.nombre }} ({{ n.estado }})
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-800 uppercase tracking-wide mb-1.5">
+            Ciclo de Cultivo Activo Receptor *
+          </label>
+          <select
+            formControlName="id_ciclo"
+            (change)="onCicloChange($any($event.target).value)"
+            class="w-full p-3 text-sm rounded-xl border-2 border-slate-300 bg-white font-medium focus:border-emerald-600 focus:outline-none touch-target">
+            <option value="" disabled>
+              {{ ciclosActivosFiltrados().length === 0 ? 'Sin ciclos activos en esta nave' : 'Seleccione el ciclo activo...' }}
+            </option>
+            <option *ngFor="let c of ciclosActivosFiltrados()" [value]="c.id_ciclo">
+              Ciclo #{{ c.id_ciclo }}: {{ c.variedad }} ({{ c.temporada }})
+            </option>
+          </select>
+        </div>
       </div>
 
       <!-- Tipo de labor agronómica -->
@@ -64,11 +88,14 @@
         <select
           formControlName="trabajador_ejecutor"
           class="w-full p-3 text-sm rounded-xl border-2 border-slate-300 bg-white font-medium focus:border-emerald-600 focus:outline-none touch-target">
-          <option *ngFor="let t of trabajadoresDisponibles" [value]="t">
+          <option *ngIf="trabajadoresDisponibles().length === 0" value="" disabled>
+            {{ cargandoTrabajadores() ? 'Cargando trabajadores reales...' : 'Sin trabajadores activos en Costos/Jornales' }}
+          </option>
+          <option *ngFor="let t of trabajadoresDisponibles()" [value]="t">
             {{ t }}
           </option>
         </select>
-        <span class="text-[11px] text-slate-500 mt-1 block">Operario asignado a la ejecución física de la labor en el invernadero.</span>
+        <span class="text-[11px] text-slate-500 mt-1 block">Trabajador activo asignado a la ejecución física de la labor.</span>
       </div>
 
       <!-- Fecha de ejecución y duración de la faena -->
@@ -160,20 +187,69 @@
     </form>
   </div>
 
-  <!-- Historial cronológico de labores efectuadas -->
+  <!-- Historial cronológico de labores efectuadas con filtros por Nave y Día -->
   <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-    <div class="p-4 bg-slate-50 border-b border-slate-200 font-bold text-xs uppercase text-slate-600">
-      Últimas Labores Registradas
+    <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="font-bold text-xs uppercase text-slate-700 flex items-center gap-2">
+          <span>📋 Últimas Labores Registradas</span>
+          <span class="font-mono text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">
+            {{ laboresFiltradas().length }}
+          </span>
+        </div>
+        <p *ngIf="cargandoLabores()" class="text-[11px] text-slate-500 mt-0.5">Sincronizando labores desde el servidor...</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          [ngModel]="filtroNaveId()"
+          (ngModelChange)="filtroNaveId.set($event)"
+          class="p-2 text-xs rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:border-emerald-600 focus:outline-none">
+          <option value="TODAS">Todas las naves</option>
+          <option *ngFor="let n of erpService.naves()" [value]="n.id_nave.toString()">
+            {{ n.nombre }}
+          </option>
+        </select>
+
+        <input
+          type="date"
+          [ngModel]="filtroFecha()"
+          (ngModelChange)="filtroFecha.set($event)"
+          class="p-2 text-xs rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:border-emerald-600 focus:outline-none" />
+
+        <button
+          type="button"
+          (click)="seleccionarHoyFiltro()"
+          class="px-2.5 py-2 text-xs font-bold rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100">
+          Hoy
+        </button>
+
+        <button
+          *ngIf="filtroFecha() || filtroNaveId() !== 'TODAS'"
+          type="button"
+          (click)="filtroFecha.set(''); filtroNaveId.set('TODAS')"
+          class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100">
+          Ver todo
+        </button>
+      </div>
     </div>
+
+    <div *ngIf="laboresFiltradas().length === 0" class="p-8 text-center text-xs text-slate-500">
+      No hay labores registradas para el filtro seleccionado.
+    </div>
+
     <div class="divide-y divide-slate-100">
-      <div *ngFor="let labor of erpService.labores()" class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50">
+      <div *ngFor="let labor of laboresFiltradas()" class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50">
         <div class="flex items-start gap-3">
           <span class="p-2 bg-emerald-100 text-emerald-800 rounded-xl text-lg">
             {{ getIconoLabor(labor.tipo_labor) }}
           </span>
           <div>
-            <div class="font-bold text-slate-900 text-sm">
-              {{ labor.tipo_labor }} • Ciclo #{{ labor.id_ciclo }}
+            <div class="font-bold text-slate-900 text-sm flex flex-wrap items-center gap-1.5">
+              <span>{{ labor.tipo_labor }}</span>
+              <span class="text-slate-400">•</span>
+              <span class="text-emerald-800">{{ getNombreNavePorCiclo(labor.id_ciclo) }}</span>
+              <span class="text-xs font-normal text-slate-500">(Ciclo #{{ labor.id_ciclo }})</span>
             </div>
             <div class="text-xs text-slate-500 mt-0.5">
               Fecha: {{ labor.fecha_ejecucion }} • Horas: <strong>{{ labor.horas_dedicadas }}h</strong> • Responsable: {{ labor.nombre_responsable }}

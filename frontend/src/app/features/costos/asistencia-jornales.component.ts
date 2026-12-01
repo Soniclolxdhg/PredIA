@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ErpDataService } from '../../core/services/erp-data.service';
 import { CostosApiService } from '../../core/services/costos-api.service';
 import { AsistenciaJornal } from '../../core/models/erp.models';
@@ -10,7 +10,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
 @Component({
   selector: 'app-asistencia-jornales',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule],
   template: `
     <div class="space-y-6">
       <!-- Encabezado Sólido Azul (Módulo Costos & Finanzas) -->
@@ -51,7 +51,12 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
           <div class="text-2xl font-black text-blue-950 mt-1">{{ trabajadoresDisponibles().length }}</div>
         </div>
         <div class="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200 shadow-xs">
-          <div class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Total Devengado</div>
+          <div class="text-xs font-bold text-emerald-700 uppercase tracking-wider flex items-center justify-between gap-1">
+            <span>Total Devengado</span>
+            <span class="text-[10px] font-mono bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">
+              {{ verTodosMeses() ? 'Histórico' : mesSeleccionado() }}
+            </span>
+          </div>
           <div class="text-2xl font-black font-mono text-emerald-900 mt-1">\${{ totalDevengado | number }}</div>
         </div>
         <div class="bg-amber-50/80 p-4 rounded-2xl border border-amber-200 shadow-xs">
@@ -156,11 +161,33 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
 
       <!-- Tabla de Asistencia y Jornales (Pestaña Jornadas) -->
       <div *ngIf="pestanaActiva() === 'JORNADAS'" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
-          <h3 class="font-bold text-slate-800 text-sm">Registro de Asistencia Imputada a Ciclos</h3>
-          <span class="text-xs text-slate-600 font-mono font-bold">
-            Total Devengado: \${{ totalDevengado | number }}
-          </span>
+        <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Registro de Asistencia Imputada a Ciclos</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              {{ verTodosMeses() ? 'Mostrando historial completo' : 'Periodo seleccionado: ' + mesSeleccionado() }}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">Mes:</span>
+              <input
+                type="month"
+                [ngModel]="mesSeleccionado()"
+                (ngModelChange)="seleccionarMes($event)"
+                class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none" />
+            </div>
+            <button
+              type="button"
+              (click)="verTodosMeses.set(!verTodosMeses())"
+              [class]="verTodosMeses() ? 'bg-blue-700 text-white border-blue-800' : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-300'"
+              class="px-2.5 py-1.5 text-xs font-bold rounded-xl border transition-colors">
+              {{ verTodosMeses() ? 'Filtrar por mes' : 'Ver todos' }}
+            </button>
+            <span class="text-xs text-slate-700 font-mono font-bold bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
+              Total Devengado: \${{ totalDevengado | number }}
+            </span>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -179,7 +206,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr *ngFor="let a of erpService.asistencias()" class="hover:bg-slate-50">
+              <tr *ngFor="let a of asistenciasFiltradas()" class="hover:bg-slate-50">
                 <td class="p-3 text-slate-600 font-mono">{{ a.fecha_jornada }}</td>
                 <td class="p-3 font-semibold text-slate-900">{{ a.nombre_trabajador || 'Trabajador #' + a.id_trabajador }}</td>
                 <td class="p-3 text-blue-800 font-medium">Ciclo #{{ a.id_ciclo }}</td>
@@ -224,9 +251,11 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
                   </div>
                 </td>
               </tr>
-              <tr *ngIf="erpService.asistencias().length === 0">
+              <tr *ngIf="asistenciasFiltradas().length === 0">
                 <td colspan="9" class="p-8 text-center text-slate-500 text-xs">
-                  No hay jornadas registradas. Presione "Registrar Jornada" para imputar horas a un ciclo activo.
+                  {{ verTodosMeses()
+                    ? 'No hay jornadas registradas. Presione "Registrar Jornada" para imputar horas a un ciclo activo.'
+                    : 'No hay jornadas registradas para el mes ' + mesSeleccionado() + '.' }}
                 </td>
               </tr>
             </tbody>
@@ -598,17 +627,27 @@ export class AsistenciaJornalesComponent implements OnInit {
   readonly mensajeExito = signal<string | null>(null);
   readonly mensajeError = signal<string | null>(null);
   readonly trabajadores = signal<TrabajadorDto[]>([]);
+  readonly mesSeleccionado = signal<string>(new Date().toISOString().slice(0, 7));
+  readonly verTodosMeses = signal<boolean>(false);
 
   readonly trabajadoresDisponibles = computed(() =>
     this.trabajadores().filter((t) => t.activo)
   );
 
+  readonly asistenciasFiltradas = computed(() => {
+    const lista = this.erpService.asistencias();
+    if (this.verTodosMeses()) return lista;
+    const mes = this.mesSeleccionado();
+    if (!mes) return lista;
+    return lista.filter((a) => (a.fecha_jornada || '').slice(0, 7) === mes);
+  });
+
   readonly totalPendientes = computed(() =>
-    this.erpService.asistencias().filter((a) => a.estado_pago === 'PENDIENTE').length
+    this.asistenciasFiltradas().filter((a) => a.estado_pago === 'PENDIENTE').length
   );
 
   readonly totalPagados = computed(() =>
-    this.erpService.asistencias().filter((a) => a.estado_pago === 'PAGADO').length
+    this.asistenciasFiltradas().filter((a) => a.estado_pago === 'PAGADO').length
   );
 
   readonly asistenciaForm: FormGroup = this.fb.group({
@@ -753,8 +792,14 @@ export class AsistenciaJornalesComponent implements OnInit {
     this.cancelarDespagar();
   }
 
+  seleccionarMes(nuevoMes: string): void {
+    if (!nuevoMes) return;
+    this.verTodosMeses.set(false);
+    this.mesSeleccionado.set(nuevoMes);
+  }
+
   get totalDevengado(): number {
-    return this.erpService.asistencias().reduce((acc, a) => acc + a.monto_devengado, 0);
+    return this.asistenciasFiltradas().reduce((acc, a) => acc + a.monto_devengado, 0);
   }
 
   calcularDevengadoPrevio(): number {

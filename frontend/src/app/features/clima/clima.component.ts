@@ -1,19 +1,20 @@
-import { Component, inject, signal, OnInit, HostListener } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { WeatherService } from '../../core/services/weather.service';
 import { ClimaApiService } from '../../core/services/clima-api.service';
 import { AlertaHeladaDto } from '../../core/models/dtos';
 
 /**
  * Componente Agroclimático & Alertas de Helada (HU12).
- * Monitorea el pronóstico a 7 días en el predio de Santa Laura Ltda.,
- * detecta automáticamente umbrales críticos (< 2.0°C) y permite registrar protocolos
+ * Monitorea el pronóstico a 7 días en el predio,
+ * detecta umbrales críticos (< 2.0°C) y permite registrar protocolos
  * de mitigación agronómica para proteger los invernaderos.
  */
 @Component({
   selector: 'app-clima',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './clima.component.html'
 })
 export class ClimaComponent implements OnInit {
@@ -24,6 +25,13 @@ export class ClimaComponent implements OnInit {
   readonly mensajeExito = signal<string | null>(null);
   readonly mensajeError = signal<string | null>(null);
   readonly alertasHeladas = signal<AlertaHeladaDto[]>([]);
+  readonly limiteAlertas = signal<number>(5);
+
+  readonly alertasVisibles = computed(() => {
+    const limite = this.limiteAlertas();
+    const lista = this.alertasHeladas();
+    return limite > 0 ? lista.slice(0, limite) : lista;
+  });
 
   readonly modalAtenderVisible = signal<boolean>(false);
   readonly alertaSeleccionadaId = signal<number | null>(null);
@@ -38,17 +46,18 @@ export class ClimaComponent implements OnInit {
     this.cerrarModalAtender();
   }
 
+  cambiarLimiteAlertas(valor: string | number): void {
+    this.limiteAlertas.set(Number(valor));
+  }
+
   cargarAlertas(): void {
     this.climaApi.listarAlertas().subscribe({
       next: (alertas) => {
-        if (alertas && alertas.length > 0) {
-          this.alertasHeladas.set(alertas);
-        } else {
-          this.sintetizarAlertasSiCorresponde();
-        }
+        this.alertasHeladas.set(alertas || []);
       },
-      error: () => {
-        this.sintetizarAlertasSiCorresponde();
+      error: (err) => {
+        console.warn('⚠️ No se pudieron cargar alertas desde el servidor:', err);
+        this.alertasHeladas.set([]);
       }
     });
   }
@@ -101,10 +110,11 @@ export class ClimaComponent implements OnInit {
   toggleSimuladorHelada(): void {
     const nuevoEstado = !this.weatherService.alertaHeladaActiva();
     this.weatherService.simularHelada(nuevoEstado);
-    this.sintetizarAlertasSiCorresponde();
     if (nuevoEstado) {
+      this.sintetizarAlertasSiCorresponde();
       this.mensajeExito.set('Condición crítica de helada simulada (< 2.0°C). Se activó la alerta agroclimática.');
     } else {
+      this.cargarAlertas();
       this.mensajeExito.set('Clima normal restablecido.');
     }
     setTimeout(() => this.mensajeExito.set(null), 3000);
