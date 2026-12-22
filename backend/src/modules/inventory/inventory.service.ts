@@ -145,6 +145,37 @@ export class InventoryService {
     });
   }
 
+  /**
+   * Elimina un insumo del catálogo si no registra movimientos históricos en Kardex.
+   */
+  async eliminarInsumo(idInsumo: number) {
+    const insumo = await this.obtenerInsumoPorId(idInsumo);
+
+    const movimientosAsociados = await this.prisma.movimientoBodega.count({
+      where: { idInsumo },
+    });
+
+    if (movimientosAsociados > 0) {
+      throw new BadRequestException(
+        `No es posible eliminar el insumo "${insumo.nombre}" (${insumo.codigoInsumo}) porque registra ${movimientosAsociados} movimiento(s) en el Kardex de bodega.`,
+      );
+    }
+
+    await this.prisma.insumo.delete({
+      where: { idInsumo },
+    });
+
+    this.registrador.log(
+      `Insumo ID ${idInsumo} (${insumo.codigoInsumo} - ${insumo.nombre}) eliminado correctamente.`,
+    );
+
+    return {
+      idInsumo,
+      codigoInsumo: insumo.codigoInsumo,
+      mensaje: `Insumo "${insumo.nombre}" (${insumo.codigoInsumo}) eliminado correctamente.`,
+    };
+  }
+
   // ==========================================
   // 2. KARDEX Y CONTROL DE MERMAS (HU04 & HU05)
   // ==========================================

@@ -17,10 +17,12 @@ describe('InventoryService', () => {
       findUnique: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
+      delete: jest.Mock;
     };
     movimientoBodega: {
       findMany: jest.Mock;
       create: jest.Mock;
+      count: jest.Mock;
     };
     alerta: {
       findMany: jest.Mock;
@@ -43,10 +45,12 @@ describe('InventoryService', () => {
         findUnique: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
+        delete: jest.fn(),
       },
       movimientoBodega: {
         findMany: jest.fn(),
         create: jest.fn(),
+        count: jest.fn(),
       },
       alerta: {
         findMany: jest.fn(),
@@ -116,6 +120,47 @@ describe('InventoryService', () => {
           stockMinimoAlerta: 50,
         }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('debe eliminar un insumo si no registra movimientos en Kardex', async () => {
+      prisma.insumo.findUnique.mockResolvedValue({
+        idInsumo: 2,
+        codigoInsumo: 'FERT-02',
+        nombre: 'Fertilizante Prueba',
+        stockActual: 0,
+        stockMinimoAlerta: 10,
+        costoUnitarioPromedio: 0,
+      });
+      prisma.movimientoBodega.count.mockResolvedValue(0);
+      prisma.insumo.delete.mockResolvedValue({ idInsumo: 2 });
+
+      const resultado = await service.eliminarInsumo(2);
+
+      expect(resultado.idInsumo).toBe(2);
+      expect(resultado.codigoInsumo).toBe('FERT-02');
+      expect(resultado.mensaje).toContain('eliminado correctamente');
+      expect(prisma.insumo.delete).toHaveBeenCalledWith({ where: { idInsumo: 2 } });
+    });
+
+    it('debe impedir eliminar un insumo si registra movimientos en Kardex (BadRequestException)', async () => {
+      prisma.insumo.findUnique.mockResolvedValue({
+        idInsumo: 2,
+        codigoInsumo: 'FERT-02',
+        nombre: 'Fertilizante Histórico',
+        stockActual: 100,
+        stockMinimoAlerta: 10,
+        costoUnitarioPromedio: 1500,
+      });
+      prisma.movimientoBodega.count.mockResolvedValue(3);
+
+      await expect(service.eliminarInsumo(2)).rejects.toThrow(BadRequestException);
+      expect(prisma.insumo.delete).not.toHaveBeenCalled();
+    });
+
+    it('debe lanzar NotFoundException al eliminar un insumo inexistente', async () => {
+      prisma.insumo.findUnique.mockResolvedValue(null);
+
+      await expect(service.eliminarInsumo(999)).rejects.toThrow(NotFoundException);
     });
   });
 

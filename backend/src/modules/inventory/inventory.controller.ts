@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   Query,
@@ -54,6 +55,11 @@ export class InventoryController {
     @Body() dto: ActualizarInsumoDto,
   ) {
     return this.inventoryService.actualizarInsumo(id, dto);
+  }
+
+  @Delete('insumos/:id')
+  eliminarInsumo(@Param('id', ParseIntPipe) id: number) {
+    return this.inventoryService.eliminarInsumo(id);
   }
 
   // ==========================================
