@@ -120,4 +120,65 @@ describe('AuthService (Seguridad & Sesión)', () => {
     expect(service.getToken()).toBeNull();
     expect(sessionStorage.getItem('predia_tab_token')).toBeNull();
   });
+
+  it('NO debe permitir cambiar el rol de vista previa a usuarios distintos de foxisonicyamil@gmail.com', () => {
+    service.login({ email: 'otro@predia.cl', password: 'Password123!' }).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}${AUTH_ENDPOINTS.LOGIN}`);
+    req.flush({
+      accessToken: 'jwt_otro',
+      usuario: {
+        idUsuario: 2,
+        nombreCompleto: 'Otro Usuario',
+        rut: '22.222.222-2',
+        email: 'otro@predia.cl',
+        rol: 'ADMINISTRADOR',
+        activo: true
+      }
+    });
+    const reqUsuarios = httpMock.expectOne(`${environment.apiUrl}${AUTH_ENDPOINTS.USUARIOS}`);
+    reqUsuarios.flush([]);
+
+    expect(service.canSwitchPreviewRole()).toBeFalse();
+    service.setPreviewRole('BODEGUERO');
+    expect(service.userRole()).toBe('ADMINISTRADOR');
+    expect(service.previewRole()).toBeNull();
+  });
+
+  it('debe permitir alternar entre roles de vista previa y restaurar únicamente para foxisonicyamil@gmail.com', () => {
+    service.login({ email: 'foxisonicyamil@gmail.com', password: 'Supersonic502.' }).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}${AUTH_ENDPOINTS.LOGIN}`);
+    req.flush({
+      accessToken: 'jwt_yamil',
+      usuario: {
+        idUsuario: 1,
+        nombreCompleto: 'yamil briceño',
+        rut: '21.340.502-0',
+        email: 'foxisonicyamil@gmail.com',
+        rol: 'ADMINISTRADOR',
+        activo: true
+      }
+    });
+    const reqUsuarios = httpMock.expectOne(`${environment.apiUrl}${AUTH_ENDPOINTS.USUARIOS}`);
+    reqUsuarios.flush([]);
+
+    expect(service.canSwitchPreviewRole()).toBeTrue();
+    service.setPreviewRole('AGRONOMO');
+    expect(service.userRole()).toBe('AGRONOMO');
+    expect(service.isAgronomo()).toBeTrue();
+    expect(service.isAdmin()).toBeFalse();
+
+    service.setPreviewRole('BODEGUERO');
+    expect(service.userRole()).toBe('BODEGUERO');
+    expect(service.isBodeguero()).toBeTrue();
+
+    service.setPreviewRole('GERENTE');
+    expect(service.userRole()).toBe('GERENTE');
+    expect(service.isGerente()).toBeTrue();
+
+    service.setPreviewRole(null);
+    expect(service.userRole()).toBe('ADMINISTRADOR');
+    expect(service.isAdmin()).toBeTrue();
+  });
 });

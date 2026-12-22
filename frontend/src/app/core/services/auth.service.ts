@@ -10,6 +10,9 @@ import { RegistroUsuarioDto, ActualizarUsuarioDto } from '../models/dtos';
 // Claves de almacenamiento de sesión de pestaña (SessionStorage)
 const TOKEN_KEY = 'predia_tab_token';
 const USER_KEY = 'predia_tab_user';
+const PREVIEW_ROLE_KEY = 'predia_demo_preview_role';
+const DEMO_PREVIEW_EMAIL = 'foxisonicyamil@gmail.com';
+const ROLES_PREVIEW_VALIDOS: RolUsuario[] = ['ADMINISTRADOR', 'AGRONOMO', 'BODEGUERO', 'GERENTE'];
 
 /**
  * Servicio Central de Autenticación y Control de Accesos (RBAC).
@@ -33,15 +36,30 @@ export class AuthService {
   // Señal con la información del colaborador actualmente logueado
   readonly currentUser = signal<Usuario | null>(this.recuperarUsuarioInicial());
 
+  // Rol de vista previa oculto (exclusivo para cuenta demo autorizada)
+  readonly previewRole = signal<RolUsuario | null>(this.recuperarRolPreviewInicial());
+
   // Señal reactiva con la lista de usuarios administrables (cargada exclusivamente vía API)
   readonly usuarios = signal<Usuario[]>([]);
 
   // Señal de estado de carga de usuarios
   readonly cargandoUsuarios = signal<boolean>(false);
 
+  // Solo permite activar el selector oculto si la cuenta autenticada real es la autorizada
+  readonly canSwitchPreviewRole = computed(
+    () => (this.currentUser()?.email || '').trim().toLowerCase() === DEMO_PREVIEW_EMAIL
+  );
+
   // Señales computadas para verificación de estado y rol de acceso
   readonly isAuthenticated = computed(() => !!this.token() && !!this.currentUser());
-  readonly userRole = computed<RolUsuario | null>(() => this.currentUser()?.rol ?? null);
+  readonly userRole = computed<RolUsuario | null>(() => {
+    const user = this.currentUser();
+    if (!user) return null;
+    if (this.canSwitchPreviewRole() && this.previewRole()) {
+      return this.previewRole();
+    }
+    return user.rol;
+  });
 
   // Señales computadas para control de acceso basado en roles (RBAC)
   readonly isAdmin = computed(() => this.userRole() === 'ADMINISTRADOR');
@@ -95,6 +113,15 @@ export class AuthService {
       sessionStorage.removeItem(USER_KEY);
       return null;
     }
+  }
+
+  private recuperarRolPreviewInicial(): RolUsuario | null {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(PREVIEW_ROLE_KEY);
+    if (!raw || !ROLES_PREVIEW_VALIDOS.includes(raw as RolUsuario)) {
+      return null;
+    }
+    return raw as RolUsuario;
   }
 
   /**
@@ -164,7 +191,9 @@ export class AuthService {
         if (typeof sessionStorage !== 'undefined') {
           sessionStorage.setItem(TOKEN_KEY, res.accessToken);
           sessionStorage.setItem(USER_KEY, JSON.stringify(normalizado));
+          sessionStorage.removeItem(PREVIEW_ROLE_KEY);
         }
+        this.previewRole.set(null);
         this.token.set(res.accessToken);
         this.currentUser.set(normalizado);
         // Cargar usuarios inmediatamente tras autenticarse con éxito
@@ -342,13 +371,70 @@ export class AuthService {
   }
 
   /**
+   * Permite previsualizar distintos roles RBAC en la interfaz únicamente cuando
+   * la sesión pertenece a la cuenta autorizada (foxisonicyamil@gmail.com).
+   */
+  setPreviewRole(rol: RolUsuario | null): void {
+    if (!this.canSwitchPreviewRole()) return;
+
+    const realRol = this.currentUser()?.rol ?? null;
+    const nuevoRol =
+      rol && ROLES_PREVIEW_VALIDOS.includes(rol) && rol !== realRol
+        ? rol
+        : null;
+
+    this.previewRole.set(nuevoRol);
+
+    if (typeof sessionStorage !== 'undefined') {
+      if (nuevoRol) {
+        sessionStorage.setItem(PREVIEW_ROLE_KEY, nuevoRol);
+      } else {
+        sessionStorage.removeItem(PREVIEW_ROLE_KEY);
+      }
+    }
+
+    const rolEfectivo = nuevoRol ?? realRol;
+    if (rolEfectivo && !this.esRutaPermitidaParaRol(this.router.url, rolEfectivo)) {
+      this.router.navigate([this.obtenerRutaPrincipalPorRol(rolEfectivo)]);
+    }
+  }
+
+  private esRutaPermitidaParaRol(url: string, rol: RolUsuario): boolean {
+    if (rol === 'ADMINISTRADOR') return true;
+    const path = url.split('?')[0];
+
+    if (path.startsWith('/admin')) return false;
+    if (path.startsWith('/produccion/labores') || path.startsWith('/produccion/cosechas')) {
+      return rol === 'AGRONOMO';
+    }
+    if (path.startsWith('/costos/asistencia')) {
+      return rol === 'GERENTE' || rol === 'AGRONOMO';
+    }
+    if (path.startsWith('/costos') || path.startsWith('/ventas')) {
+      return rol === 'GERENTE';
+    }
+    return true;
+  }
+
+  private obtenerRutaPrincipalPorRol(rol: RolUsuario): string {
+    switch (rol) {
+      case 'AGRONOMO': return '/produccion/ciclos';
+      case 'BODEGUERO': return '/bodega/kardex';
+      case 'GERENTE': return '/dashboard';
+      default: return '/dashboard';
+    }
+  }
+
+  /**
    * Cierra la sesión activa, elimina los tokens de la memoria de sesión y redirige al login
    */
   logout(): void {
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem(USER_KEY);
+      sessionStorage.removeItem(PREVIEW_ROLE_KEY);
     }
+    this.previewRole.set(null);
     this.token.set(null);
     this.currentUser.set(null);
     this.usuarios.set([]);
