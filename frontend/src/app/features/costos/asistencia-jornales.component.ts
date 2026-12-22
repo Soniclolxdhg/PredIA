@@ -57,7 +57,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
               {{ verTodosMeses() ? 'Histórico' : mesSeleccionado() }}
             </span>
           </div>
-          <div class="text-2xl font-black font-mono text-emerald-900 mt-1">\${{ totalDevengado | number }}</div>
+          <div class="text-2xl font-black font-mono text-emerald-900 mt-1">\${{ totalDevengado | number:'1.0-0' }}</div>
         </div>
         <div class="bg-amber-50/80 p-4 rounded-2xl border border-amber-200 shadow-xs">
           <div class="text-xs font-bold text-amber-700 uppercase tracking-wider">Jornales Pendientes</div>
@@ -96,7 +96,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
               <div class="font-bold text-sm text-slate-900 truncate">{{ t.nombres }} {{ t.apellidos }}</div>
               <div class="text-[11px] text-slate-600 font-mono">{{ t.rut }} &bull; {{ formatCargo(t.cargo) }}</div>
               <div class="text-xs font-bold text-blue-800 font-mono mt-0.5">
-                \${{ t.tarifaBase | number }}/h &bull; <span class="text-slate-600 font-sans">{{ t.modalidadPago }}</span>
+                \${{ t.tarifaBase | number:'1.0-0' }}/h &bull; <span class="text-slate-600 font-sans">{{ t.modalidadPago }}</span>
               </div>
             </div>
             <div class="flex flex-col gap-1 shrink-0">
@@ -185,7 +185,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
               {{ verTodosMeses() ? 'Filtrar por mes' : 'Ver todos' }}
             </button>
             <span class="text-xs text-slate-700 font-mono font-bold bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
-              Total Devengado: \${{ totalDevengado | number }}
+              Total Devengado: \${{ totalDevengado | number:'1.0-0' }}
             </span>
           </div>
         </div>
@@ -211,8 +211,8 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
                 <td class="p-3 font-semibold text-slate-900">{{ a.nombre_trabajador || 'Trabajador #' + a.id_trabajador }}</td>
                 <td class="p-3 text-blue-800 font-medium">Ciclo #{{ a.id_ciclo }}</td>
                 <td class="p-3 font-bold text-slate-800">{{ a.horas_trabajadas }}h</td>
-                <td class="p-3 font-mono text-slate-600">\${{ a.valor_hora_aplicado | number }}</td>
-                <td class="p-3 font-mono font-bold text-slate-900">\${{ a.monto_devengado | number }}</td>
+                <td class="p-3 font-mono text-slate-600">\${{ a.valor_hora_aplicado | number:'1.0-0' }}</td>
+                <td class="p-3 font-mono font-bold text-slate-900">\${{ a.monto_devengado | number:'1.0-0' }}</td>
                 <td class="p-3 text-slate-600 text-xs">{{ a.modalidad_pago }}</td>
                 <td class="p-3">
                   <span
@@ -298,7 +298,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
                     {{ t.modalidadPago }}
                   </span>
                 </td>
-                <td class="p-3 font-mono font-bold text-blue-800">\${{ t.tarifaBase | number }}</td>
+                <td class="p-3 font-mono font-bold text-blue-800">\${{ t.tarifaBase | number:'1.0-0' }}</td>
                 <td class="p-3">
                   <span
                     [class]="t.activo ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600 border-slate-300'"
@@ -434,7 +434,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
             <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs flex justify-between items-center">
               <span class="text-blue-800 font-semibold">Cálculo Automático Devengado:</span>
               <span class="font-bold text-blue-950 font-mono text-sm">
-                \${{ calcularDevengadoPrevio() | number }}
+                \${{ calcularDevengadoPrevio() | number:'1.0-0' }}
               </span>
             </div>
 
@@ -585,7 +585,7 @@ import { rutChilenoValidator, formatearRutChileno } from '../../core/validators/
               <p class="text-xs sm:text-sm text-slate-600 mt-1">
                 ¿Estás seguro de que deseas <strong>despagar</strong> la jornada de
                 <strong>{{ a.nombre_trabajador }}</strong> ({{ a.fecha_jornada }}) por un monto de
-                <strong class="font-mono">\${{ a.monto_devengado | number }}</strong>?
+                <strong class="font-mono">\${{ a.monto_devengado | number:'1.0-0' }}</strong>?
               </p>
               <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2">
                 El estado de esta jornada volverá a <strong>PENDIENTE</strong> en la base de datos.
