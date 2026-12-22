@@ -466,7 +466,7 @@ export class ErpDataService {
           }
         : undefined,
       temporada: c.temporada,
-      variedad: c.variedad,
+      variedad: String(c.variedad ?? '').replace(/Hidrop\uFFFDnica/gi, 'Hidropónica').replace(/\uFFFD/g, 'ó'),
       fecha_inicio: c.fechaInicio
         ? new Date(c.fechaInicio).toISOString().split('T')[0]
         : (c.fecha_inicio ?? ''),
@@ -647,6 +647,10 @@ export class ErpDataService {
   /**
    * HU07: Prorrateo de costos indirectos
    */
+  setCostosIndirectos(lista: CostoIndirecto[]): void {
+    this.costosIndirectos.set(lista);
+  }
+
   registrarCostoIndirecto(costo: Omit<CostoIndirecto, 'id_costo_indirecto'>): void {
     const nuevo: CostoIndirecto = {
       ...costo,

@@ -1,8 +1,9 @@
-import { Component, inject, signal, HostListener } from '@angular/core';
+import { Component, OnInit, inject, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ErpDataService } from '../../core/services/erp-data.service';
 import { CostosApiService } from '../../core/services/costos-api.service';
+import { CostoIndirecto } from '../../core/models/erp.models';
 
 @Component({
   selector: 'app-costos-indirectos',
@@ -215,23 +216,53 @@ import { CostosApiService } from '../../core/services/costos-api.service';
     </div>
   `
 })
-export class CostosIndirectosComponent {
+export class CostosIndirectosComponent implements OnInit {
   readonly erpService = inject(ErpDataService);
   private readonly costosApi = inject(CostosApiService);
   private readonly fb = inject(FormBuilder);
 
   readonly modalVisible = signal(false);
   readonly mensajeExito = signal<string | null>(null);
+  readonly cargando = signal<boolean>(false);
 
   readonly costoForm: FormGroup = this.fb.group({
     tipo_gasto: ['ENERGIA_RIEGO', [Validators.required]],
-    id_ciclo: ['', [Validators.required]],
+    id_ciclo: [''],
     monto_total_prorrateado: [250000, [Validators.required, Validators.min(1000)]],
     fecha_imputacion: [new Date().toISOString().split('T')[0], [Validators.required]],
     comprobante_factura: ['', [Validators.required]],
     criterio_distribucion: ['SUPERFICIE_M2', [Validators.required]],
     glosa_detalle: ['']
   });
+
+  ngOnInit(): void {
+    this.cargarCostosIndirectos();
+  }
+
+  cargarCostosIndirectos(): void {
+    this.cargando.set(true);
+    this.costosApi.listarCostosIndirectos().subscribe({
+      next: (lista) => {
+        const normalizados: CostoIndirecto[] = (lista || []).map((c: any) => ({
+          id_costo_indirecto: Number(c.idCostoIndirecto ?? c.id_costo_indirecto ?? 0),
+          id_ciclo: Number(c.idCiclo ?? c.id_ciclo ?? 0),
+          tipo_gasto: (c.tipoGasto ?? c.tipo_gasto ?? 'OTRO') as any,
+          comprobante_factura: c.comprobanteFactura ?? c.comprobante_factura ?? 'S/N',
+          fecha_imputacion: c.fechaImputacion
+            ? new Date(c.fechaImputacion).toISOString().split('T')[0]
+            : (c.fecha_imputacion ?? ''),
+          monto_total_prorrateado: Number(c.montoTotalProrrateado ?? c.monto_total_prorrateado ?? 0),
+          criterio_distribucion: (c.criterioDistribucion ?? c.criterio_distribucion ?? 'SUPERFICIE_M2') as any,
+          glosa_detalle: c.glosaDetalle ?? c.glosa_detalle ?? ''
+        }));
+        this.erpService.setCostosIndirectos(normalizados);
+        this.cargando.set(false);
+      },
+      error: () => {
+        this.cargando.set(false);
+      }
+    });
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
@@ -276,10 +307,14 @@ export class CostosIndirectosComponent {
   }
 
   formatCriterio(criterio: string): string {
+    if (!criterio) return '';
+    if (criterio.startsWith('SUPERFICIE_M2')) {
+      return criterio.replace('SUPERFICIE_M2', 'Por m²');
+    }
     switch (criterio) {
-      case 'SUPERFICIE_M2': return 'Por m²';
       case 'VOLUMEN_PRODUCCION': return 'Por Volumen';
       case 'IGUALITARIO':
+      case 'EQUITATIVO':
       case 'EQUITATIVO_CICLOS':
         return 'Equitativo';
       default: return criterio;
@@ -287,6 +322,10 @@ export class CostosIndirectosComponent {
   }
 
   abrirModal(): void {
+    const primerCiclo = this.erpService.ciclosActivos()[0];
+    if (primerCiclo && !this.costoForm.get('id_ciclo')?.value) {
+      this.costoForm.patchValue({ id_ciclo: primerCiclo.id_ciclo });
+    }
     this.modalVisible.set(true);
   }
 
@@ -298,9 +337,9 @@ export class CostosIndirectosComponent {
     if (this.costoForm.invalid) return;
 
     const val = this.costoForm.value;
-    const criterioVal: 'SUPERFICIE_M2' | 'EQUITATIVO' = 
+    const criterioVal: 'SUPERFICIE_M2' | 'EQUITATIVO' =
       val.criterio_distribucion === 'EQUITATIVO' ? 'EQUITATIVO' : 'SUPERFICIE_M2';
-    const criterioErp: 'SUPERFICIE_M2' | 'EQUITATIVO_CICLOS' = 
+    const criterioErp: 'SUPERFICIE_M2' | 'EQUITATIVO_CICLOS' =
       criterioVal === 'EQUITATIVO' ? 'EQUITATIVO_CICLOS' : 'SUPERFICIE_M2';
 
     const dto = {
@@ -314,34 +353,16 @@ export class CostosIndirectosComponent {
 
     this.costosApi.prorratearGastoIndirecto(dto).subscribe({
       next: (res) => {
-        if (res && res.distribucion && Array.isArray(res.distribucion)) {
-          res.distribucion.forEach((d: any) => {
-            this.erpService.registrarCostoIndirecto({
-              tipo_gasto: val.tipo_gasto,
-              id_ciclo: d.idCiclo,
-              monto_total_prorrateado: Number(d.montoProrrateado),
-              fecha_imputacion: val.fecha_imputacion,
-              comprobante_factura: val.comprobante_factura,
-              criterio_distribucion: criterioErp
-            });
-          });
-          this.mensajeExito.set(`Gasto prorrateado exitosamente entre ${res.distribucion.length} ciclos activos.`);
-        } else {
-          this.erpService.registrarCostoIndirecto({
-            tipo_gasto: val.tipo_gasto,
-            id_ciclo: Number(val.id_ciclo),
-            monto_total_prorrateado: Number(val.monto_total_prorrateado),
-            fecha_imputacion: val.fecha_imputacion,
-            comprobante_factura: val.comprobante_factura,
-            criterio_distribucion: criterioErp
-          });
-          this.mensajeExito.set(`Costo indirecto registrado exitosamente.`);
-        }
+        this.cargarCostosIndirectos();
+        this.erpService.cargarCiclos().subscribe();
+        const cant = res?.distribucion?.length || this.erpService.ciclosActivos().length || 1;
+        this.mensajeExito.set(`Gasto prorrateado exitosamente entre ${cant} ciclos activos.`);
+        this.costoForm.patchValue({ comprobante_factura: '', glosa_detalle: '' });
       },
       error: () => {
         this.erpService.registrarCostoIndirecto({
           tipo_gasto: val.tipo_gasto,
-          id_ciclo: Number(val.id_ciclo),
+          id_ciclo: Number(val.id_ciclo) || (this.erpService.ciclosActivos()[0]?.id_ciclo ?? 1),
           monto_total_prorrateado: Number(val.monto_total_prorrateado),
           fecha_imputacion: val.fecha_imputacion,
           comprobante_factura: val.comprobante_factura,

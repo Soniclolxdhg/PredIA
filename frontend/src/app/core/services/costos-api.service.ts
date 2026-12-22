@@ -148,6 +148,20 @@ export class CostosApiService {
   // 3. PRORRATEO COSTOS INDIRECTOS (HU07)
   // ==========================================
 
+  listarCostosIndirectos(idCiclo?: number): Observable<any[]> {
+    let url = `${this.baseUrl}${COSTOS_ENDPOINTS.INDIRECTOS}`;
+    if (idCiclo) {
+      url += `?idCiclo=${idCiclo}`;
+    }
+
+    return this.http.get<any[]>(url).pipe(
+      catchError((err) => {
+        console.error(`❌ [GET ${COSTOS_ENDPOINTS.INDIRECTOS}] Error:`, err);
+        return throwError(() => err);
+      })
+    );
+  }
+
   prorratearGastoIndirecto(dto: ProrratearCostoIndirectoDto): Observable<any> {
     const url = `${this.baseUrl}${COSTOS_ENDPOINTS.INDIRECTOS_PRORRATEAR}`;
     const payload: any = {

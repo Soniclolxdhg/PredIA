@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ErpDataService } from '../../core/services/erp-data.service';
 import { CostosApiService } from '../../core/services/costos-api.service';
-import { LiquidacionCicloResponse } from '../../core/models/dtos';
+import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
 
 @Component({
   selector: 'app-consolidado-costo',
@@ -117,19 +118,19 @@ import { LiquidacionCicloResponse } from '../../core/models/dtos';
                 <td class="p-3 font-semibold text-slate-900">
                   Ciclo #{{ c.id_ciclo }} &bull; <strong class="text-emerald-800">{{ c.variedad }}</strong>
                 </td>
-                <td class="p-3 text-slate-600 font-medium">Nave #{{ c.id_nave }}</td>
+                <td class="p-3 text-slate-600 font-medium">{{ c.nave?.nombre || ('Nave #' + c.id_nave) }}</td>
                 <td class="p-3 font-bold text-slate-800 font-mono">{{ c.total_kg_cosechados | number }} Kg</td>
-                <td class="p-3 font-mono font-semibold text-slate-700">\${{ c.costo_total_acumulado | number }}</td>
+                <td class="p-3 font-mono font-semibold text-slate-700">\${{ getCostoTotalCicloTabla(c) | number:'1.0-2' }}</td>
                 <td class="p-3 font-mono font-black text-emerald-800 text-sm">
-                  \${{ c.costo_unitario_kg | number:'1.2-2' }}
+                  \${{ getCostoRealUnitario(c) | number:'1.2-2' }}
                 </td>
                 <td class="p-3 font-mono text-slate-600">\${{ getPrecioRef(c.id_ciclo) | number }}</td>
                 <td class="p-3 font-mono font-bold text-emerald-700">
-                  +\${{ getMargenUnitario(c.id_ciclo, c.costo_unitario_kg) | number:'1.2-2' }}/Kg
+                  +\${{ getMargenUnitario(c.id_ciclo, getCostoRealUnitario(c)) | number:'1.2-2' }}/Kg
                 </td>
                 <td class="p-3">
                   <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                    {{ getMargenPct(c.id_ciclo, c.costo_unitario_kg) }}%
+                    {{ getMargenPct(c.id_ciclo, getCostoRealUnitario(c)) }}%
                   </span>
                 </td>
                 <td class="p-3 text-right">
@@ -218,12 +219,114 @@ import { LiquidacionCicloResponse } from '../../core/models/dtos';
     </div>
   `
 })
-export class ConsolidadoCostoComponent {
+export class ConsolidadoCostoComponent implements OnInit {
   readonly erpService = inject(ErpDataService);
   private readonly costosApi = inject(CostosApiService);
 
   readonly mensajeExito = signal<string | null>(null);
   readonly cicloSeleccionadoId = signal<number | null>(null);
+  readonly liquidacionesPorCiclo = signal<Record<number, any>>({});
+  private ciclosLiquidacionKey = '';
+
+  constructor() {
+    effect(() => {
+      const ciclos = this.erpService.ciclos();
+      if (ciclos.length > 0) {
+        const key = ciclos.map((c) => c.id_ciclo).join(',');
+        if (key !== this.ciclosLiquidacionKey) {
+          this.ciclosLiquidacionKey = key;
+          this.cargarLiquidacionesTodosCiclos(ciclos.map((c) => c.id_ciclo));
+        }
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    this.erpService.cargarCiclos().subscribe();
+    this.erpService.cargarMovimientos().subscribe({ error: () => {} });
+    this.cargarAsistenciasDesdeBackend();
+    this.cargarCostosIndirectosDesdeBackend();
+  }
+
+  private cargarAsistenciasDesdeBackend(): void {
+    this.costosApi.listarAsistencias().subscribe({
+      next: (lista) => {
+        const normalizadas: AsistenciaJornal[] = (lista || []).map((a: any) => ({
+          id_asistencia: Number(a.idAsistencia ?? a.id_asistencia ?? 0),
+          id_trabajador: Number(a.idTrabajador ?? a.id_trabajador ?? 0),
+          nombre_trabajador: a.trabajador
+            ? `${a.trabajador.nombres} ${a.trabajador.apellidos}`.trim()
+            : (a.nombre_trabajador ?? ''),
+          id_ciclo: Number(a.idCiclo ?? a.id_ciclo ?? 0),
+          fecha_jornada: a.fechaJornada
+            ? new Date(a.fechaJornada).toISOString().split('T')[0]
+            : (a.fecha_jornada ?? ''),
+          horas_trabajadas: Number(a.horasTrabajadas ?? a.horas_trabajadas ?? 0),
+          valor_hora_aplicado: Number(a.valorHoraAplicado ?? a.valor_hora_aplicado ?? 0),
+          monto_devengado: Number(a.montoDevengado ?? a.monto_devengado ?? 0),
+          modalidad_pago: a.trabajador?.modalidadPago ?? a.modalidad_pago ?? 'SEMANAL',
+          estado_pago: a.estadoPago ?? a.estado_pago ?? 'PENDIENTE'
+        }));
+        this.erpService.setAsistencias(normalizadas);
+      },
+      error: () => {}
+    });
+  }
+
+  private cargarCostosIndirectosDesdeBackend(): void {
+    this.costosApi.listarCostosIndirectos().subscribe({
+      next: (lista) => {
+        const normalizados: CostoIndirecto[] = (lista || []).map((c: any) => ({
+          id_costo_indirecto: Number(c.idCostoIndirecto ?? c.id_costo_indirecto ?? 0),
+          id_ciclo: Number(c.idCiclo ?? c.id_ciclo ?? 0),
+          tipo_gasto: (c.tipoGasto ?? c.tipo_gasto ?? 'OTRO') as any,
+          comprobante_factura: c.comprobanteFactura ?? c.comprobante_factura ?? 'S/N',
+          fecha_imputacion: c.fechaImputacion
+            ? new Date(c.fechaImputacion).toISOString().split('T')[0]
+            : (c.fecha_imputacion ?? ''),
+          monto_total_prorrateado: Number(c.montoTotalProrrateado ?? c.monto_total_prorrateado ?? 0),
+          criterio_distribucion: (c.criterioDistribucion ?? c.criterio_distribucion ?? 'SUPERFICIE_M2') as any,
+          glosa_detalle: c.glosaDetalle ?? c.glosa_detalle ?? ''
+        }));
+        this.erpService.setCostosIndirectos(normalizados);
+      },
+      error: () => {}
+    });
+  }
+
+  private cargarLiquidacionesTodosCiclos(idsCiclos: number[]): void {
+    if (idsCiclos.length === 0) return;
+    forkJoin(
+      idsCiclos.map((id) =>
+        this.costosApi.obtenerLiquidacionCiclo(id).pipe(catchError(() => of(null)))
+      )
+    ).subscribe({
+      next: (resultados) => {
+        const mapa: Record<number, any> = {};
+        idsCiclos.forEach((id, idx) => {
+          if (resultados[idx]) {
+            mapa[id] = resultados[idx];
+          }
+        });
+        this.liquidacionesPorCiclo.set(mapa);
+      }
+    });
+  }
+
+  getCostoTotalCicloTabla(c: any): number {
+    const liq = this.liquidacionesPorCiclo()[c.id_ciclo];
+    return Number(liq?.consolidadoCostos?.costoTotalConsolidado ?? c.costo_total_acumulado ?? 0);
+  }
+
+  getCostoRealUnitario(c: any): number {
+    const liq = this.liquidacionesPorCiclo()[c.id_ciclo];
+    if (liq?.produccion?.costoUnitarioRealKg !== undefined) {
+      return Number(liq.produccion.costoUnitarioRealKg);
+    }
+    if (Number(c.costo_unitario_kg) > 0) return Number(c.costo_unitario_kg);
+    const kg = Number(c.total_kg_cosechados || 0);
+    return kg > 0 ? Number(c.costo_total_acumulado || 0) / kg : 0;
+  }
 
   get totalJornales(): number {
     return this.erpService.asistencias().reduce((acc, a) => acc + a.monto_devengado, 0);
@@ -240,28 +343,48 @@ export class ConsolidadoCostoComponent {
   }
 
   totalJornalesCiclo(idCiclo: number): number {
+    const liq = this.liquidacionesPorCiclo()[idCiclo];
+    if (liq?.desglose?.manoDeObra?.total !== undefined) {
+      return Number(liq.desglose.manoDeObra.total);
+    }
     return this.erpService.asistencias()
       .filter((a) => a.id_ciclo === idCiclo)
       .reduce((acc, a) => acc + a.monto_devengado, 0);
   }
 
   totalInsumosCiclo(idCiclo: number): number {
+    const liq = this.liquidacionesPorCiclo()[idCiclo];
+    if (liq?.desglose?.insumos?.total !== undefined) {
+      return Number(liq.desglose.insumos.total);
+    }
     const totalGlobal = this.totalInsumosConsumidos;
     const cantCiclos = Math.max(this.erpService.ciclos().length, 1);
     return Math.round(totalGlobal / cantCiclos);
   }
 
   totalIndirectosCiclo(idCiclo: number): number {
+    const liq = this.liquidacionesPorCiclo()[idCiclo];
+    if (liq?.desglose?.costosIndirectos?.total !== undefined) {
+      return Number(liq.desglose.costosIndirectos.total);
+    }
     return this.erpService.costosIndirectos()
       .filter((c) => c.id_ciclo === idCiclo)
       .reduce((acc, c) => acc + c.monto_total_prorrateado, 0);
   }
 
   totalCostoCiclo(idCiclo: number): number {
+    const liq = this.liquidacionesPorCiclo()[idCiclo];
+    if (liq?.consolidadoCostos?.costoTotalConsolidado !== undefined) {
+      return Number(liq.consolidadoCostos.costoTotalConsolidado);
+    }
     return this.totalJornalesCiclo(idCiclo) + this.totalInsumosCiclo(idCiclo) + this.totalIndirectosCiclo(idCiclo);
   }
 
   calcularCostoUnitarioCiclo(idCiclo: number): number {
+    const liq = this.liquidacionesPorCiclo()[idCiclo];
+    if (liq?.produccion?.costoUnitarioRealKg !== undefined) {
+      return Number(liq.produccion.costoUnitarioRealKg);
+    }
     const ciclo = this.erpService.ciclos().find((c) => c.id_ciclo === idCiclo);
     const kg = ciclo?.total_kg_cosechados || 1;
     return this.totalCostoCiclo(idCiclo) / (kg > 0 ? kg : 1);
@@ -287,7 +410,7 @@ export class ConsolidadoCostoComponent {
     this.cicloSeleccionadoId.set(idCiclo);
     this.costosApi.obtenerLiquidacionCiclo(idCiclo).subscribe({
       next: (res) => {
-        console.log(`[ConsolidadoCosto] Liquidación ciclo #${idCiclo} desde backend:`, res);
+        this.liquidacionesPorCiclo.update((mapa) => ({ ...mapa, [idCiclo]: res }));
       },
       error: () => {}
     });
@@ -300,7 +423,9 @@ export class ConsolidadoCostoComponent {
   consolidarCiclo(idCiclo: number): void {
     this.costosApi.consolidarLiquidacionCiclo(idCiclo).subscribe({
       next: () => {
-        this.mensajeExito.set(`Liquidación de Ciclo #${idCiclo} consolidada exitosamente.`);
+        this.erpService.cargarCiclos().subscribe();
+        this.cargarLiquidacionesTodosCiclos(this.erpService.ciclos().map((c) => c.id_ciclo));
+        this.mensajeExito.set(`Liquidación de Ciclo #${idCiclo} consolidada exitosamente en la base de datos.`);
         this.cerrarDetalle();
       },
       error: () => {
