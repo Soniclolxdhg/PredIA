@@ -27,7 +27,7 @@ import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
         <div class="bg-white/15 border border-white/25 p-4 rounded-xl text-center self-start md:self-auto backdrop-blur-xs">
           <div class="text-xs uppercase font-bold text-blue-100">Costo Promedio Global</div>
           <div class="text-2xl font-black font-mono text-white">
-            \${{ erpService.kpisFinancieros().costoPromedioKg }} <span class="text-xs font-normal text-blue-200">/Kg</span>
+            \${{ erpService.kpisFinancieros().costoPromedioKg | number:'1.0-0' }} <span class="text-xs font-normal text-blue-200">/Kg</span>
           </div>
         </div>
       </div>
@@ -47,7 +47,7 @@ import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
             <span>👷</span>
           </div>
           <div class="text-xl font-black text-blue-950 font-mono">
-            \${{ totalJornales | number }}
+            \${{ totalJornales | number:'1.0-0' }}
           </div>
           <p class="text-[11px] text-blue-800/80 mt-1">Jornales y horas hombre dedicadas</p>
         </div>
@@ -59,7 +59,7 @@ import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
             <span>📦</span>
           </div>
           <div class="text-xl font-black text-amber-950 font-mono">
-            \${{ totalInsumosConsumidos | number }}
+            \${{ totalInsumosConsumidos | number:'1.0-0' }}
           </div>
           <p class="text-[11px] text-amber-800/80 mt-1">Fertilizantes, semillas y mermas</p>
         </div>
@@ -71,7 +71,7 @@ import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
             <span>💡</span>
           </div>
           <div class="text-xl font-black text-purple-950 font-mono">
-            \${{ totalIndirectos | number }}
+            \${{ totalIndirectos | number:'1.0-0' }}
           </div>
           <p class="text-[11px] text-purple-800/80 mt-1">Luz, bombeo, agua y mantención</p>
         </div>
@@ -120,13 +120,13 @@ import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
                 </td>
                 <td class="p-3 text-slate-600 font-medium">{{ c.nave?.nombre || ('Nave #' + c.id_nave) }}</td>
                 <td class="p-3 font-bold text-slate-800 font-mono">{{ c.total_kg_cosechados | number }} Kg</td>
-                <td class="p-3 font-mono font-semibold text-slate-700">\${{ getCostoTotalCicloTabla(c) | number:'1.0-2' }}</td>
+                <td class="p-3 font-mono font-semibold text-slate-700">\${{ getCostoTotalCicloTabla(c) | number:'1.0-0' }}</td>
                 <td class="p-3 font-mono font-black text-emerald-800 text-sm">
-                  \${{ getCostoRealUnitario(c) | number:'1.2-2' }}
+                  \${{ getCostoRealUnitario(c) | number:'1.0-0' }}
                 </td>
-                <td class="p-3 font-mono text-slate-600">\${{ getPrecioRef(c.id_ciclo) | number }}</td>
+                <td class="p-3 font-mono text-slate-600">\${{ getPrecioRef(c.id_ciclo) | number:'1.0-0' }}</td>
                 <td class="p-3 font-mono font-bold text-emerald-700">
-                  +\${{ getMargenUnitario(c.id_ciclo, getCostoRealUnitario(c)) | number:'1.2-2' }}/Kg
+                  +\${{ getMargenUnitario(c.id_ciclo, getCostoRealUnitario(c)) | number:'1.0-0' }}/Kg
                 </td>
                 <td class="p-3">
                   <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
@@ -168,19 +168,19 @@ import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
               <div class="font-bold text-slate-700">Desglose de Costos Reales Imputados:</div>
               <div class="flex justify-between text-slate-600">
                 <span>Mano de Obra Directa:</span>
-                <span class="font-mono font-bold">\${{ totalJornalesCiclo(cicloSeleccionadoId()!) | number }}</span>
+                <span class="font-mono font-bold">\${{ totalJornalesCiclo(cicloSeleccionadoId()!) | number:'1.0-0' }}</span>
               </div>
               <div class="flex justify-between text-slate-600">
                 <span>Insumos y Agroquímicos:</span>
-                <span class="font-mono font-bold">\${{ totalInsumosCiclo(cicloSeleccionadoId()!) | number }}</span>
+                <span class="font-mono font-bold">\${{ totalInsumosCiclo(cicloSeleccionadoId()!) | number:'1.0-0' }}</span>
               </div>
               <div class="flex justify-between text-slate-600">
                 <span>Costos Indirectos Prorrateados:</span>
-                <span class="font-mono font-bold">\${{ totalIndirectosCiclo(cicloSeleccionadoId()!) | number }}</span>
+                <span class="font-mono font-bold">\${{ totalIndirectosCiclo(cicloSeleccionadoId()!) | number:'1.0-0' }}</span>
               </div>
               <div class="pt-2 border-t border-slate-200 flex justify-between font-bold text-slate-900">
                 <span>Total Costo Acumulado:</span>
-                <span class="font-mono text-emerald-800">\${{ totalCostoCiclo(cicloSeleccionadoId()!) | number }}</span>
+                <span class="font-mono text-emerald-800">\${{ totalCostoCiclo(cicloSeleccionadoId()!) | number:'1.0-0' }}</span>
               </div>
             </div>
 
@@ -188,13 +188,13 @@ import { AsistenciaJornal, CostoIndirecto } from '../../core/models/erp.models';
               <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
                 <div class="text-[11px] text-emerald-800 font-bold uppercase">Costo Unitario Real</div>
                 <div class="text-lg font-black font-mono text-emerald-900">
-                  \${{ calcularCostoUnitarioCiclo(cicloSeleccionadoId()!) | number:'1.2-2' }} /Kg
+                  \${{ calcularCostoUnitarioCiclo(cicloSeleccionadoId()!) | number:'1.0-0' }} /Kg
                 </div>
               </div>
               <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl">
                 <div class="text-[11px] text-blue-800 font-bold uppercase">Margen Unitario</div>
                 <div class="text-lg font-black font-mono text-blue-900">
-                  +\${{ getMargenUnitario(cicloSeleccionadoId()!, calcularCostoUnitarioCiclo(cicloSeleccionadoId()!)) | number:'1.2-2' }} /Kg
+                  +\${{ getMargenUnitario(cicloSeleccionadoId()!, calcularCostoUnitarioCiclo(cicloSeleccionadoId()!)) | number:'1.0-0' }} /Kg
                 </div>
               </div>
             </div>

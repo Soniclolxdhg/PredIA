@@ -54,7 +54,7 @@ import { CostoIndirecto } from '../../core/models/erp.models';
         <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
           <h3 class="font-bold text-slate-800 text-sm">Historial de Costos Indirectos Prorrateados</h3>
           <span class="text-xs text-slate-500 font-mono font-bold">
-            Total Indirectos: \${{ totalIndirectos | number }}
+            Total Indirectos: \${{ totalIndirectos | number:'1.0-0' }}
           </span>
         </div>
 
@@ -89,7 +89,7 @@ import { CostoIndirecto } from '../../core/models/erp.models';
                   </span>
                 </td>
                 <td class="p-3 font-mono font-bold text-slate-900">
-                  \${{ c.monto_total_prorrateado | number }}
+                  \${{ c.monto_total_prorrateado | number:'1.0-0' }}
                 </td>
               </tr>
               <tr *ngIf="erpService.costosIndirectos().length === 0">
@@ -270,7 +270,9 @@ export class CostosIndirectosComponent implements OnInit {
   }
 
   get totalIndirectos(): number {
-    return this.erpService.costosIndirectos().reduce((acc, c) => acc + c.monto_total_prorrateado, 0);
+    return Math.round(
+      this.erpService.costosIndirectos().reduce((acc, c) => acc + c.monto_total_prorrateado, 0)
+    );
   }
 
   getIconoGasto(tipo: string): string {
